@@ -104,6 +104,7 @@
   .hud-btn { min-height:44px; min-width:44px; padding:0 .75rem; border-radius:.9rem; border:2px solid #E3D3AE; background:#fff;
     font-weight:800; display:inline-flex; align-items:center; justify-content:center; gap:.3rem; white-space:nowrap; transition: all .15s; }
   .hud-btn:hover { border-color:#1E293B; }
+  @media (max-width: 359px) { .hud-btn { min-width:38px; padding:0 .45rem; } #caseTrack { gap:.25rem; } #caseTrack li { min-width:2rem; padding:0 .3rem; } }
   .hud-btn:active { transform: scale(.96); }
   .dlg-next { animation: nudge 1.2s ease-in-out infinite; }
   @keyframes nudge { 0%,100%{transform:translateY(0)} 50%{transform:translateY(3px)} }
