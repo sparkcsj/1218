@@ -174,7 +174,7 @@
 * **vendor/:** `app.css`(Tailwind 빌드), `chart.umd.js`(Chart.js 4.4.7), `qrcode.js`(qrcode-generator 1.4.4, MIT), `pretendard-subset.woff2`(Pretendard 1.3.9, 페이지 글자 + 상용 한글 2,350자, 약 450KB). 외부 CDN 요청 없음.
 * **첫 화면 영상:** 히어로 그림 자리에 냥탐정 애니메이션 `images/hero.mp4`(960×540, 8초, 소리 없음, 약 880KB)를 자동·반복 재생. 첫 정지 화면 `hero-poster.webp`. 첫 화면을 벗어나면 멈추고, '움직임 줄이기' 설정이면 정지 화면만 보인다. 원본 영상은 `원본/`. 공유 미리보기(og:image)는 `hero.webp` 유지.
 * **CSS 다시 만들기:** `index.html`에 새 Tailwind 클래스를 쓰면 `tailwind/` 폴더에서 `npm run build:css`.
-* **부스 QR 인증 카드:** `?kiosk=1`이면 사건 4에서 이름 입력·저장·복사 대신 QR을 보여 준다. QR 주소는 `배포주소/#card=v1.추측.c1.m1.m2.q0.q1.q2`(점수만, 이름 없음, `#` 뒤라 서버로 전송되지 않음). 학생 휴대폰에서 열면 결과 화면이 바로 뜨고 이름을 넣어 카드를 저장한다. 잘못된 값이면 무시하고 첫 화면을 연다. 로컬·localhost에서는 QR이 `https://buyeo-ssam.vercel.app/`을 가리킨다.
+* **부스 QR 인증 카드:** `?kiosk=1`이면 사건 4에서 이름 입력·저장·복사 대신 QR을 보여 준다. QR 주소는 `배포주소/#card=v1.추측.c1.m1.m2.q0.q1.q2`(점수만, 이름 없음, `#` 뒤라 서버로 전송되지 않음). 학생 휴대폰에서 열면 결과 화면이 바로 뜨고 이름을 넣어 카드를 저장한다. 잘못된 값이면 무시하고 첫 화면을 연다. 로컬·localhost에서는 QR이 `https://buyeo-ssam-flax.vercel.app/`을 가리킨다 (`buyeo-ssam.vercel.app`은 다른 사람이 쓰는 주소).
 ---
 
 ## 5. 클로드(Claude) 실행용 프롬프트

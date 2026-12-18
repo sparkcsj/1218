@@ -10,3 +10,9 @@ tailwind/package-lock.json
 # 기타
 .DS_Store
 Thumbs.db
+
+# Vercel 연결 정보
+.vercel/
+
+.vercel
+.env*
