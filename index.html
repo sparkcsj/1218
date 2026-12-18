@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이 그래프, 정말 사실일까? — 그래프 착시 판별소</title>
+<meta name="description" content="냥탐정과 함께 착시 그래프 사건을 해결하는 데이터 리터러시 게임">
+<meta property="og:title" content="그래프 착시 판별소 — 냥탐정의 사건 파일">
+<meta property="og:description" content="숫자 하나 바꾸지 않고 여론을 뒤바꾸는 그래프 착시, 당신은 간파할 수 있나요?">
+<meta property="og:image" content="images/hero.webp">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<meta name="theme-color" content="#FBF7EF">
+<!-- 인터넷 없이도 동작하도록 모두 내장 (vendor/) -->
+<link rel="preload" href="vendor/pretendard-subset.woff2" as="font" type="font/woff2" crossorigin>
+<script src="vendor/chart.umd.js"></script>
+<script src="vendor/qrcode.js"></script>
+<style>
+  body {
+    background-color: #F3ECDD;
+    background-image: radial-gradient(rgba(120, 90, 50, .10) 1px, transparent 1px);
+    background-size: 18px 18px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* 사건 파일 폴더 */
+  .folder { position:relative; background:#FBF7EF; border:2px solid #E3D3AE; border-radius:0 22px 22px 22px; box-shadow: 0 18px 40px -18px rgba(80,55,20,.35); }
+  .folder::before { content: attr(data-tab); position:absolute; left:-2px; top:-38px; height:38px; padding:0 22px; display:flex; align-items:center;
+    background:#F1DFAE; border:2px solid #E3D3AE; border-bottom:none; border-radius:14px 14px 0 0; font-weight:800; color:#6B4E1E; font-size:14px; letter-spacing:.04em; white-space:nowrap; }
+  .paper { background:#fff; border:1px solid #EADFC8; border-radius:18px; box-shadow: 0 6px 16px -10px rgba(80,55,20,.3); }
+  .sticky-note { background:#FEF3A8; box-shadow: 0 8px 18px -10px rgba(120,90,20,.45); transform: rotate(-1.5deg); }
+
+  /* 말풍선 */
+  .bubble { position:relative; background:#fff; border:2px solid #1E293B; border-radius:20px; }
+  .bubble::before { content:''; position:absolute; left:-12px; top:30px; border:10px solid transparent; border-right-color:#1E293B; border-left:0; }
+  .bubble::after  { content:''; position:absolute; left:-8px;  top:32px; border:8px solid transparent; border-right-color:#fff; border-left:0; }
+  .cat-frame { background: linear-gradient(180deg, #F8FAFC 0%, #E8EEF6 100%); border:3px solid #1E293B; }
+  .cat-bounce { animation: catBounce .45s ease; }
+  @keyframes catBounce { 0%{transform:translateY(0)} 35%{transform:translateY(-8px) scale(1.04)} 100%{transform:none} }
+
+  /* 슬라이더 */
+  input[type=range].yslider { -webkit-appearance:none; appearance:none; width:100%; height:14px; border-radius:999px; background:linear-gradient(90deg,#10B981 0%,#F59E0B 45%,#EF4444 100%); outline:none; }
+  input[type=range].yslider::-webkit-slider-thumb { -webkit-appearance:none; width:36px; height:36px; border-radius:50%; background:#fff; border:4px solid #1E293B; box-shadow:0 4px 12px rgba(15,23,42,.25); cursor:grab; }
+  input[type=range].yslider::-moz-range-thumb { width:30px; height:30px; border-radius:50%; background:#fff; border:4px solid #1E293B; cursor:grab; }
+  input[type=range].yslider:focus-visible { box-shadow:0 0 0 4px rgba(59,130,246,.45); }
+
+  @keyframes shake { 0%,100%{transform:translateX(0)} 15%{transform:translateX(-8px) rotate(-.4deg)} 30%{transform:translateX(7px) rotate(.4deg)} 45%{transform:translateX(-5px)} 60%{transform:translateX(4px)} 75%{transform:translateX(-2px)} }
+  .shake { animation: shake .55s ease; }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  .ticker-track { display:inline-flex; white-space:nowrap; animation: ticker 14s linear infinite; }
+
+  /* 도장 */
+  @keyframes stamp { 0%{opacity:0; transform:rotate(-14deg) scale(2.4)} 60%{opacity:1; transform:rotate(-14deg) scale(.92)} 100%{opacity:1; transform:rotate(-14deg) scale(1)} }
+  .stamp { border:4px solid currentColor; transform:rotate(-14deg); }
+  .stamp.show { animation: stamp .45s cubic-bezier(.2,.9,.3,1.3) both; }
+
+  .typing::after { content:'▍'; margin-left:2px; animation: blink .8s steps(1) infinite; opacity:.6; }
+  @keyframes blink { 50%{opacity:0} }
+  @keyframes popIn { from{opacity:0; transform:translateY(14px) scale(.97)} to{opacity:1; transform:none} }
+  .pop-in { animation: popIn .45s ease both; }
+  @keyframes floatUp { 0%{opacity:0; transform:translate(-50%,10px)} 20%{opacity:1} 100%{opacity:0; transform:translate(-50%,-46px)} }
+  .float-up { animation: floatUp 1.3s ease forwards; }
+  @keyframes scoreBump { 0%{transform:scale(1)} 40%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  .bump { animation: scoreBump .4s ease; }
+
+  #caseIntro { transition: opacity .3s ease; }
+  @keyframes folderIn { from{opacity:0; transform:translateY(40px) rotate(-3deg)} to{opacity:1; transform:none} }
+  .folder-in { animation: folderIn .5s cubic-bezier(.2,.9,.3,1.2) both; }
+
+  .light { width:18px; height:18px; border-radius:50%; background:#E2E8F0; transition: all .2s; }
+  .light.on-honest { background:#10B981; box-shadow:0 0 14px #10B981; }
+  .light.on-caution { background:#F59E0B; box-shadow:0 0 14px #F59E0B; }
+  .light.on-exaggerate { background:#EF4444; box-shadow:0 0 14px #EF4444; }
+
+  /* 증거물: 3D 원그래프 */
+  .pie3d-wrap { perspective: 520px; }
+  .pie3d { position:relative; width:230px; height:230px; margin: 0 auto; transform: rotateX(64deg); transform-style: preserve-3d; }
+  .pie3d .layer { position:absolute; inset:0; border-radius:50%;
+    background: conic-gradient(#94A3B8 0deg 63deg, #F59E0B 63deg 135deg, #EF4444 135deg 225deg, #3B82F6 225deg 333deg, #94A3B8 333deg 360deg); }
+
+  /* 배경음악 컨트롤 */
+  .eq { display:flex; align-items:flex-end; gap:3px; height:20px; }
+  .eq i { width:4px; height:6px; border-radius:2px; background:#F1DFAE; }
+  #bgmBtn.playing .eq i { animation: eq 1s ease-in-out infinite; }
+  #bgmBtn.playing .eq i:nth-child(2) { animation-delay:-.4s; }
+  #bgmBtn.playing .eq i:nth-child(3) { animation-delay:-.7s; }
+  #bgmBtn.playing .eq i:nth-child(4) { animation-delay:-.2s; }
+  @keyframes eq { 0%,100%{height:5px} 50%{height:20px} }
+  input[type=range].volslider { -webkit-appearance:none; appearance:none; height:10px; border-radius:999px; outline:none;
+    background: linear-gradient(90deg, #1E293B 0 var(--p,40%), #EADFC8 var(--p,40%) 100%); }
+  input[type=range].volslider::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:#F1DFAE; border:3px solid #1E293B; cursor:pointer; }
+  input[type=range].volslider::-moz-range-thumb { width:20px; height:20px; border-radius:50%; background:#F1DFAE; border:3px solid #1E293B; cursor:pointer; }
+  input[type=range].volslider:focus-visible { box-shadow:0 0 0 4px rgba(59,130,246,.45); }
+
+  /* 부스 대형 터치 화면: 화면이 넓을수록 전체 글자·버튼을 키운다 */
+  html { touch-action: manipulation; }
+  @media (min-width: 1440px) { html { font-size: 18px; } }
+  @media (min-width: 1800px) { html { font-size: 21px; } }
+  @media (min-width: 2400px) { html { font-size: 26px; } }
+  button { -webkit-user-select:none; user-select:none; }
+  .hud-btn { min-height:44px; min-width:44px; padding:0 .75rem; border-radius:.9rem; border:2px solid #E3D3AE; background:#fff;
+    font-weight:800; display:inline-flex; align-items:center; justify-content:center; gap:.3rem; white-space:nowrap; transition: all .15s; }
+  .hud-btn:hover { border-color:#1E293B; }
+  .hud-btn:active { transform: scale(.96); }
+  .dlg-next { animation: nudge 1.2s ease-in-out infinite; }
+  @keyframes nudge { 0%,100%{transform:translateY(0)} 50%{transform:translateY(3px)} }
+  .auto-bar { height:3px; background:#3B82F6; border-radius:3px; transform-origin:left; }
+  .switch { width:48px; height:28px; border-radius:999px; background:#CBD5E1; position:relative; transition: background .2s; flex-shrink:0; }
+  .switch::after { content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+  .switch[aria-checked=true] { background:#1E293B; }
+  .switch[aria-checked=true]::after { transform: translateX(20px); }
+
+  .scene { display:none; }
+  .scene.active { display:block; animation: popIn .45s ease both; }
+  .case-card { transition: transform .25s cubic-bezier(.2,.9,.3,1.2), box-shadow .25s ease, border-color .25s ease; }
+  .case-card:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 18px 30px -14px rgba(30,41,59,.35); border-color: #3B82F6; }
+  .case-card:hover .case-thumb { transform: scale(1.06); }
+  .case-thumb { transition: transform .35s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shake, .stamp.show, .pop-in, .ticker-track, .float-up, .bump, .folder-in, .cat-bounce, .scene.active { animation:none !important; }
+    .case-card, .case-thumb { transition:none !important; }
+    .typing::after { display:none; }
+    #bgmBtn.playing .eq i { animation:none !important; height:14px; }
+    .dlg-next { animation:none !important; }
+  }
+</style>
+<!-- Tailwind 빌드 CSS는 위 스타일보다 뒤에 둔다 (CDN 시절과 같은 우선순위) -->
+<link rel="stylesheet" href="vendor/app.css">
+</head>
+<body class="font-sans text-navy antialiased min-h-screen">
+
+<!-- ================= HUD ================= -->
+<header id="hud" class="sticky top-0 z-40 bg-[#FBF7EF]/90 backdrop-blur border-b-2 border-[#E3D3AE] hidden">
+  <div class="max-w-5xl min-[1440px]:max-w-[76rem] mx-auto px-3 sm:px-4 h-16 flex items-center gap-2 sm:gap-3">
+    <button id="homeBtn" type="button" class="hud-btn" aria-label="처음으로"><span aria-hidden="true">⌂</span><span class="hidden lg:inline">처음으로</span></button>
+    <button id="backBtn" type="button" class="hud-btn" aria-label="이전 사건"><span aria-hidden="true">◀</span><span class="hidden lg:inline">이전 사건</span></button>
+    <ol id="caseTrack" class="flex items-center gap-1.5 md:ml-2" aria-label="사건 진행"></ol>
+    <div class="ml-auto relative flex items-center gap-2 bg-navy text-white rounded-full pl-3 pr-4 py-1.5">
+      <span class="text-xs font-bold text-blue-200 whitespace-nowrap hidden sm:inline">탐정 점수</span><span class="sm:hidden" aria-hidden="true">⭐</span>
+      <span id="scoreVal" class="text-xl font-black tabular-nums">0</span>
+      <span id="scoreFloat" class="absolute left-1/2 -top-1 text-lg font-black text-honest pointer-events-none"></span>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl min-[1440px]:max-w-[76rem] mx-auto px-4 pb-16">
+
+<!-- ================= 타이틀 ================= -->
+<section class="scene active" data-scene="title" aria-label="시작 화면">
+  <div class="pt-8 md:pt-14 grid md:grid-cols-5 gap-8 items-center">
+    <div class="md:col-span-3">
+      <p class="inline-block sticky-note text-sm font-black px-3 py-1.5 text-ink">CASE FILE · 데이터 리터러시 수사대</p>
+      <h1 class="mt-5 text-4xl md:text-6xl font-black leading-tight tracking-tight">이 그래프,<br>정말 사실일까?</h1>
+      <p class="mt-4 text-lg md:text-xl text-slate-600 leading-relaxed">숫자는 그대로인데, 여론은 뒤집힌다.<br>냥탐정과 함께 <b class="text-navy">착시 그래프 사건 4건</b>을 해결하세요.</p>
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button id="startBtn" class="min-h-[60px] px-8 rounded-2xl bg-navy text-white font-black text-xl shadow-lg shadow-slate-400/40 hover:bg-slate-700 transition">🕵️ 수사 시작</button>
+        <span class="text-sm font-semibold text-slate-500">⏱ 약 3~5분 · 사건 4건</span>
+      </div>
+    </div>
+    <div class="md:col-span-2 relative">
+      <video id="heroVideo" autoplay muted loop playsinline preload="auto" poster="images/hero-poster.webp"
+        role="img" aria-label="냥탐정이 돋보기로 과장된 빨간 그래프와 정직한 초록 그래프를 비교하는 애니메이션"
+        class="w-full aspect-video object-cover bg-[#F3ECDD] rounded-3xl border-4 border-white shadow-2xl rotate-1 hover:rotate-0 transition duration-300">
+        <source src="images/hero.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+  <div class="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+    <div class="case-card paper overflow-hidden flex flex-col border-2 border-[#EADFC8]">
+      <div class="aspect-[4/3] overflow-hidden bg-[#F8FAFC]">
+        <img src="images/case-1.webp" alt="신문에서 튀어나온 과장된 빨간 그래프를 조사하는 냥탐정" class="case-thumb w-full h-full object-cover">
+      </div>
+      <div class="p-3.5">
+        <span class="inline-block text-[11px] font-black text-exaggerate bg-red-50 px-2 py-0.5 rounded-full">사건 1</span>
+        <p class="font-black text-base mt-1.5 text-navy">속보의 진실</p>
+        <p class="text-xs text-slate-500 mt-0.5">뉴스 속 착시를 1초 만에 간파!</p>
+      </div>
+    </div>
+    <div class="case-card paper overflow-hidden flex flex-col border-2 border-[#EADFC8]">
+      <div class="aspect-[4/3] overflow-hidden bg-[#F8FAFC]">
+        <img src="images/case-2.webp" alt="빛나는 슬라이더로 그래프 높이를 조절하는 냥탐정" class="case-thumb w-full h-full object-cover">
+      </div>
+      <div class="p-3.5">
+        <span class="inline-block text-[11px] font-black text-caution bg-amber-50 px-2 py-0.5 rounded-full">사건 2</span>
+        <p class="font-black text-base mt-1.5 text-navy">조작 현장 재현</p>
+        <p class="text-xs text-slate-500 mt-0.5">y축을 움직여 직접 실험!</p>
+      </div>
+    </div>
+    <div class="case-card paper overflow-hidden flex flex-col border-2 border-[#EADFC8]">
+      <div class="aspect-[4/3] overflow-hidden bg-[#F8FAFC]">
+        <img src="images/case-3.webp" alt="세 가지 용의 그래프를 손전등으로 심문하는 냥탐정" class="case-thumb w-full h-full object-cover">
+      </div>
+      <div class="p-3.5">
+        <span class="inline-block text-[11px] font-black text-point bg-blue-50 px-2 py-0.5 rounded-full">사건 3</span>
+        <p class="font-black text-base mt-1.5 text-navy">세 가지 함정</p>
+        <p class="text-xs text-slate-500 mt-0.5">용의 그래프 3인방 심문!</p>
+      </div>
+    </div>
+    <div class="case-card paper overflow-hidden flex flex-col border-2 border-[#EADFC8]">
+      <div class="aspect-[4/3] overflow-hidden bg-[#F8FAFC]">
+        <img src="images/case-4.webp" alt="황금 탐정 배지를 들고 기뻐하는 냥탐정" class="case-thumb w-full h-full object-cover">
+      </div>
+      <div class="p-3.5">
+        <span class="inline-block text-[11px] font-black text-honest bg-emerald-50 px-2 py-0.5 rounded-full">사건 4</span>
+        <p class="font-black text-base mt-1.5 text-navy">탐정 인증</p>
+        <p class="text-xs text-slate-500 mt-0.5">나만의 탐정 배지 & 카드 발급!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 사건 1 ================= -->
+<section class="scene" data-scene="case1" aria-label="사건 1 속보의 진실">
+  <div class="dlg mt-6" id="dlg1"></div>
+  <div class="folder mt-12 p-4 md:p-7" data-tab="사건 #1 · 속보의 진실">
+    <div class="grid lg:grid-cols-5 gap-5">
+      <div class="lg:col-span-3 paper overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-3 bg-navy text-white text-sm">
+          <span class="font-bold">📰 데일리 그래프 뉴스</span>
+          <span id="c1Tag" class="font-black bg-exaggerate px-2 py-0.5 rounded">속보</span>
+        </div>
+        <div class="p-5">
+          <h2 id="c1Headline" class="text-2xl md:text-3xl font-black text-red-600 leading-snug">[속보] 급식 만족도 역대급 수직 폭등! 멈추지 않는 급성장 신화</h2>
+          <div class="relative h-64 md:h-72 mt-3">
+            <canvas id="c1Chart" role="img" aria-label="2021년부터 2026년까지 학교 급식 만족도 막대그래프"></canvas>
+            <div id="c1Axis" class="absolute top-1 right-1 text-xs font-bold bg-red-50 text-red-600 border border-red-200 rounded-full px-2.5 py-1">y축 시작값: <span id="c1AxisVal">75</span></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">단위: 점(100점 만점) · 체험용 가상 데이터</p>
+        </div>
+      </div>
+      <div class="lg:col-span-2 flex flex-col">
+        <div id="c1Ask" class="hidden">
+          <p class="text-lg md:text-xl font-black">❓ 2021년 → 2026년, 급식 만족도는 <span class="text-point">몇 %</span> 올랐을까?</p>
+          <p class="text-sm text-slate-500 mt-1">그래프만 보고 첫 느낌으로!</p>
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <button data-nosfx data-guess="10"  class="guess-btn min-h-[60px] rounded-2xl border-2 border-[#E3D3AE] bg-white font-black text-lg hover:border-point hover:bg-blue-50 transition">약 10%</button>
+            <button data-nosfx data-guess="50"  class="guess-btn min-h-[60px] rounded-2xl border-2 border-[#E3D3AE] bg-white font-black text-lg hover:border-point hover:bg-blue-50 transition">약 50%</button>
+            <button data-nosfx data-guess="100" class="guess-btn min-h-[60px] rounded-2xl border-2 border-[#E3D3AE] bg-white font-black text-lg hover:border-point hover:bg-blue-50 transition">약 100%</button>
+            <button data-nosfx data-guess="200" class="guess-btn min-h-[60px] rounded-2xl border-2 border-[#E3D3AE] bg-white font-black text-lg hover:border-point hover:bg-blue-50 transition">200% 이상</button>
+          </div>
+        </div>
+        <div id="c1Reveal" class="hidden" aria-live="polite">
+          <div class="paper p-5">
+            <p class="text-sm font-bold text-slate-500">수사 결과</p>
+            <p class="text-2xl md:text-3xl font-black mt-1">실제로는 <span class="text-honest">+9.0%</span></p>
+            <p class="text-sm font-semibold text-slate-500">78점 → 85점</p>
+            <p id="c1Verdict" class="text-lg font-bold mt-3 leading-snug"></p>
+            <p class="text-slate-600 mt-2 text-sm">범인은 데이터가 아니라 <b>75에서 시작한 y축</b>! y축을 0으로 되돌리자 막대가 제 모습을 찾았어요.</p>
+          </div>
+          <button class="next-case mt-4 w-full min-h-[56px] rounded-2xl bg-navy text-white font-black text-lg hover:bg-slate-700 transition" data-next="case2">다음 사건으로 ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 사건 2 ================= -->
+<section class="scene" data-scene="case2" aria-label="사건 2 조작 현장 재현">
+  <div class="dlg mt-6" id="dlg2"></div>
+  <div class="folder mt-12 p-4 md:p-7" data-tab="사건 #2 · 조작 현장 재현">
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div id="mission1"></div>
+      <div id="mission2"></div>
+    </div>
+    <div class="mt-5 flex gap-2" role="tablist" aria-label="증거 자료 선택" id="tabs"></div>
+
+    <div class="mt-4 grid lg:grid-cols-5 gap-5">
+      <div id="newsCard" class="lg:col-span-3 paper relative overflow-hidden">
+        <div id="ticker" class="hidden bg-exaggerate text-white text-sm font-bold py-1.5 overflow-hidden">
+          <div class="ticker-track"><span id="tickerText" class="px-4"></span><span id="tickerText2" class="px-4" aria-hidden="true"></span></div>
+        </div>
+        <div class="p-5">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500"><span>📰 데일리 그래프 뉴스</span><span id="newsTopic"></span></div>
+          <h3 id="labHeadline" class="mt-2 min-h-[4.5rem] md:min-h-[5.5rem] leading-snug" aria-hidden="true"></h3>
+          <p id="labHeadlineSr" class="sr-only" aria-live="polite"></p>
+          <div class="relative h-64 md:h-72 mt-2">
+            <canvas id="mainChart" role="img" aria-label="y축 시작값을 조절할 수 있는 막대그래프"></canvas>
+            <div id="stamp" class="stamp hidden absolute top-2 right-3 rounded-xl px-3 py-1.5 font-black text-lg bg-white/90 text-honest pointer-events-none">✔ 팩트 체크 완료</div>
+          </div>
+          <p class="text-xs text-slate-500 mt-1" id="mainUnit"></p>
+          <div class="mt-4 pt-4 border-t border-slate-100">
+            <div class="flex items-end justify-between">
+              <label for="ySlider" class="font-extrabold text-lg">y축 시작값</label>
+              <span class="text-2xl font-black tabular-nums" id="sliderVal"></span>
+            </div>
+            <input id="ySlider" type="range" class="yslider mt-3" min="0" value="0">
+            <div class="flex justify-between text-sm font-semibold mt-2">
+              <span class="text-honest">0 · 정직한 보도</span><span class="text-exaggerate" id="sliderMaxLabel"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-4">
+              <button id="presetExaggerate" class="min-h-[54px] rounded-2xl bg-red-50 border-2 border-red-200 text-red-700 font-bold text-sm sm:text-base hover:bg-red-100 transition">📰 뉴스 보도 버전<br class="sm:hidden"> (과장)</button>
+              <button id="presetHonest" class="min-h-[54px] rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-700 font-bold text-sm sm:text-base hover:bg-emerald-100 transition">✅ 팩트 체크 버전<br class="sm:hidden"> (정직)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="lg:col-span-2 flex flex-col gap-5">
+        <div class="paper p-5" aria-live="polite">
+          <p class="font-extrabold">실시간 판정</p>
+          <div class="flex items-center gap-4 mt-3">
+            <div class="flex gap-2 bg-navy rounded-full px-3 py-2"><span class="light" id="lightHonest"></span><span class="light" id="lightCaution"></span><span class="light" id="lightExaggerate"></span></div>
+            <span id="verdictLabel" class="text-2xl font-black"></span>
+          </div>
+          <p class="mt-4 text-slate-500 text-sm font-semibold">착시 배수</p>
+          <p class="text-4xl font-black tabular-nums" id="ratioBig"></p>
+          <p id="ratioText" class="mt-2 text-slate-600 text-sm leading-relaxed"></p>
+        </div>
+        <div class="paper p-5 bg-slate-50 flex flex-col flex-1">
+          <p class="font-extrabold">기준 그래프 <span class="text-honest">(y축 0부터)</span></p>
+          <p class="text-sm text-slate-500 mt-1">같은 데이터를 정직하게 그린 모습</p>
+          <div class="relative h-48 mt-3 flex-1 min-h-[12rem]"><canvas id="refChart" role="img" aria-label="y축이 0에서 시작하는 기준 막대그래프"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <button id="c2Next" class="next-case hidden mt-5 w-full min-h-[56px] rounded-2xl bg-navy text-white font-black text-lg hover:bg-slate-700 transition" data-next="case3">다음 사건으로 ▶</button>
+  </div>
+</section>
+
+<!-- ================= 사건 3 ================= -->
+<section class="scene" data-scene="case3" aria-label="사건 3 세 가지 함정">
+  <div class="dlg mt-6" id="dlg3"></div>
+  <div class="folder mt-12 p-4 md:p-7" data-tab="사건 #3 · 세 가지 함정">
+    <div class="flex items-center justify-between">
+      <p class="font-black text-lg">용의 그래프 심문</p>
+      <p class="font-black tabular-nums text-slate-500"><span id="quizIdx">1</span> / 3</p>
+    </div>
+    <div id="quizBox" class="mt-4"></div>
+    <button id="quizNext" class="hidden mt-5 w-full min-h-[56px] rounded-2xl bg-navy text-white font-black text-lg hover:bg-slate-700 transition">다음 심문 ▶</button>
+  </div>
+</section>
+
+<!-- ================= 사건 4 ================= -->
+<section class="scene" data-scene="case4" aria-label="사건 4 탐정 인증">
+  <div class="dlg mt-6" id="dlg4"></div>
+  <div class="folder mt-12 p-4 md:p-7" data-tab="사건 #4 · 탐정 인증">
+    <div class="grid md:grid-cols-2 gap-6 items-center">
+      <div class="text-center relative">
+        <img id="badgeImg" src="images/badge-1.webp" alt="" class="w-60 md:w-72 mx-auto rounded-3xl">
+        <div id="closedStamp" class="stamp hidden absolute top-2 right-2 md:right-6 rounded-xl px-3 py-1.5 font-black text-xl bg-white/90 text-exaggerate">사건 종결</div>
+      </div>
+      <div>
+        <p class="text-sm font-bold text-slate-500">최종 탐정 점수</p>
+        <p class="text-5xl font-black tabular-nums"><span id="finalScore">0</span><span class="text-2xl text-slate-500"> / 600</span></p>
+        <p id="levelName" class="text-3xl md:text-4xl font-black mt-3"></p>
+        <p id="levelMsg" class="text-lg text-slate-600 mt-2"></p>
+        <ul id="summaryList" class="mt-4 space-y-1.5 text-slate-700"></ul>
+      </div>
+    </div>
+
+    <div class="mt-8 rounded-3xl bg-navy text-white p-6">
+      <p class="text-sm font-bold text-blue-300">냥탐정의 수사 수첩</p>
+      <h3 class="text-2xl font-black mt-1">⏱ 3초 판별 체크리스트</h3>
+      <ol class="mt-4 grid md:grid-cols-3 gap-3">
+        <li class="rounded-2xl bg-white/10 p-4"><span class="text-2xl font-black text-blue-300">1</span><p class="mt-1 font-bold">y축은 <u class="decoration-blue-300 underline-offset-4">0에서 시작</u>하는가?</p></li>
+        <li class="rounded-2xl bg-white/10 p-4"><span class="text-2xl font-black text-blue-300">2</span><p class="mt-1 font-bold">눈금 <u class="decoration-blue-300 underline-offset-4">간격이 일정</u>한가?</p></li>
+        <li class="rounded-2xl bg-white/10 p-4"><span class="text-2xl font-black text-blue-300">3</span><p class="mt-1 font-bold"><u class="decoration-blue-300 underline-offset-4">출처와 단위</u>가 명확한가?</p></li>
+      </ol>
+    </div>
+
+    <!-- 부스 모드: QR로 내 휴대폰에서 카드 받기 -->
+    <div id="cardQR" class="hidden mt-6 paper p-5 md:p-6">
+      <div class="flex flex-col sm:flex-row items-center gap-5 md:gap-8">
+        <div class="shrink-0 bg-white rounded-2xl border-4 border-navy p-2">
+          <div id="qrBox" class="w-48 h-48 md:w-56 md:h-56" role="img" aria-label="내 탐정 인증 카드로 가는 QR 코드"></div>
+        </div>
+        <div class="text-center sm:text-left">
+          <p class="text-sm font-black text-point">📱 내 휴대폰으로 가져가기</p>
+          <p class="text-2xl md:text-3xl font-black mt-1 leading-snug">카메라로 QR을 찍으면<br>내 탐정 인증 카드가 열려요</p>
+          <p class="text-slate-600 mt-3 leading-relaxed">휴대폰에서 이름을 넣고 <b>카드 이미지 저장</b>을 누르세요.<br>QR에는 점수만 담기고, 이름은 담기지 않아요.</p>
+          <p id="qrUrl" class="text-xs text-slate-500 mt-3 break-all"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="cardSelf" class="mt-6 paper p-5">
+      <p class="font-black text-lg">🖼 탐정 인증 카드</p>
+      <p class="text-sm text-slate-500 mt-1">이름은 저장·전송되지 않고 카드 이미지에만 들어갑니다.</p>
+      <div class="mt-3 flex flex-col sm:flex-row gap-3">
+        <label for="nameInput" class="sr-only">이름 (선택)</label>
+        <input id="nameInput" maxlength="12" placeholder="이름 또는 별명 (선택)" class="flex-1 min-h-[56px] rounded-2xl border-2 border-[#E3D3AE] px-4 text-lg focus:border-point outline-none">
+        <button id="saveCard" class="min-h-[56px] px-6 rounded-2xl bg-point text-white font-bold text-lg hover:bg-blue-600 transition">카드 이미지 저장</button>
+      </div>
+      <div id="cardPreviewWrap" class="hidden mt-4 text-center">
+        <img id="cardPreview" alt="탐정 인증 카드 미리보기" class="mx-auto w-full max-w-xs rounded-2xl shadow-xl border border-slate-200">
+        <p class="text-sm text-slate-500 mt-2">휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.</p>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-3 justify-center">
+      <button id="copyBtn" class="min-h-[56px] px-6 rounded-2xl bg-white border-2 border-navy font-bold text-lg hover:bg-slate-50">📋 결과 문구 복사</button>
+      <button id="restartBtn" class="min-h-[56px] px-6 rounded-2xl bg-navy text-white font-bold text-lg hover:bg-slate-700">↺ 새 수사 시작</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pb-8 text-center text-sm text-slate-500">그래프 착시 판별소 · 모든 그래프 데이터는 체험용 가상 데이터입니다.</footer>
+
+<!-- 사건 전환 카드 -->
+<div id="caseIntro" class="fixed inset-0 z-50 hidden opacity-0 bg-[#3B2F22]/60 backdrop-blur-sm flex items-center justify-center p-6" aria-live="assertive">
+  <div id="caseIntroCard" class="folder p-6 md:p-8 w-full max-w-md text-center" data-tab="CASE FILE">
+    <div class="mb-4 overflow-hidden rounded-2xl border-2 border-[#E3D3AE] bg-white shadow-sm aspect-[4/3]">
+      <img id="caseIntroImg" src="" alt="" class="w-full h-full object-cover">
+    </div>
+    <p id="caseIntroNum" class="text-sm font-black text-point tracking-widest"></p>
+    <p id="caseIntroTitle" class="text-3xl md:text-4xl font-black mt-1"></p>
+    <p id="caseIntroSub" class="text-slate-600 mt-2 text-sm md:text-base"></p>
+  </div>
+</div>
+
+<!-- 배경음악 -->
+<div id="bgm" class="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3">
+  <div id="bgmPanel" class="hidden folder pop-in p-4 w-64 mt-10" data-tab="BGM" role="dialog" aria-label="배경음악 설정">
+    <p class="text-xs font-black text-[#6B4E1E]">🎵 사건 배경음악</p>
+    <p class="text-base font-black mt-0.5">Tracing the Invisible</p>
+    <div class="flex items-center gap-3 mt-3">
+      <button id="bgmPlay" type="button" class="shrink-0 w-11 h-11 rounded-full bg-white border-2 border-[#E3D3AE] text-lg hover:border-navy transition" aria-label="재생"></button>
+      <input id="bgmVol" type="range" min="0" max="100" step="5" class="volslider flex-1" aria-label="배경음악 볼륨">
+      <span id="bgmVolVal" class="w-8 text-right text-sm font-black tabular-nums"></span>
+    </div>
+    <div class="flex items-center justify-between mt-4 pt-3 border-t-2 border-dashed border-[#E3D3AE]">
+      <span class="font-black text-sm">🔔 효과음</span>
+      <button id="sfxToggle" type="button" role="switch" aria-checked="true" aria-label="효과음" class="switch"></button>
+    </div>
+  </div>
+  <button id="bgmBtn" type="button" aria-expanded="false" aria-controls="bgmPanel" aria-label="배경음악 볼륨 조절"
+    class="w-14 h-14 rounded-full bg-navy shadow-xl border-4 border-[#F1DFAE] flex items-center justify-center hover:scale-105 transition">
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>
+</div>
+
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-6 z-50 hidden rounded-2xl bg-navy text-white font-bold px-5 py-3 shadow-2xl"></div>
+
+<div id="confirmOv" class="fixed inset-0 z-[70] hidden bg-[#3B2F22]/60 backdrop-blur-sm flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="folder pop-in p-7 max-w-md w-full text-center" data-tab="확인">
+    <p id="confirmIcon" class="text-5xl" aria-hidden="true">📁</p>
+    <p id="confirmTitle" class="text-2xl font-black mt-3"></p>
+    <p id="confirmMsg" class="text-slate-600 mt-2 leading-relaxed"></p>
+    <div class="grid grid-cols-2 gap-3 mt-6">
+      <button id="confirmNo" type="button" class="min-h-[60px] rounded-2xl border-2 border-[#E3D3AE] bg-white font-black text-lg">취소</button>
+      <button id="confirmYes" type="button" class="min-h-[60px] rounded-2xl bg-navy text-white font-black text-lg"></button>
+    </div>
+  </div>
+</div>
+
+<div id="idleOverlay" class="fixed inset-0 z-[60] hidden bg-navy/80 backdrop-blur flex items-center justify-center p-6">
+  <div class="bg-white rounded-3xl p-8 text-center max-w-md">
+    <p class="text-5xl">⏳</p>
+    <p class="text-2xl font-black mt-3">아직 수사 중인가요?</p>
+    <p class="text-slate-600 mt-2"><span id="idleCount" class="font-black text-point">10</span>초 뒤 처음 화면으로 돌아갑니다.</p>
+    <button id="idleStay" class="mt-5 min-h-[56px] px-8 rounded-2xl bg-point text-white font-bold text-lg">계속하기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =============== 데이터 ===============
+  const YEARS = ['2021', '2022', '2023', '2024', '2025', '2026'];
+  const DATASETS = {
+    lunch: {
+      tab: '🍱 급식 만족도', topic: '학교 급식 만족도', unit: '점', unitNote: '단위: 점(100점 만점)',
+      values: [78, 79, 80, 82, 83, 85], sliderMax: 75, step: 1, yMax: 90,
+      headlines: {
+        honest: '2021~2026년 급식 만족도, 꾸준하고 완만한 상승세 기록',
+        caution: '급식 만족도 눈에 띄는 성장 흐름, 앞으로가 더 기대돼',
+        exaggerate: '[속보] 급식 만족도 역대급 수직 폭등! 멈추지 않는 급성장 신화'
+      }
+    },
+    sleep: {
+      tab: '😴 수면과 성적', topic: '충분히 잔 학생들의 평균 성적', unit: '점', unitNote: '단위: 점(100점 만점) · 하루 8시간 이상 잔 학생 평균',
+      values: [71, 72, 73, 74, 76, 77], sliderMax: 68, step: 1, yMax: 80,
+      headlines: {
+        honest: '충분히 잔 학생들의 평균 성적, 6년간 6점 완만한 상승',
+        caution: '"잠이 보약?" 성적 상승 흐름 뚜렷해져',
+        exaggerate: '[속보] 잠만 잤더니 성적 수직 폭등?! 충격의 수면 효과'
+      }
+    },
+    coffee: {
+      tab: '☕ 커피 가격', topic: '아메리카노 평균 가격', unit: '원', unitNote: '단위: 원',
+      values: [4100, 4200, 4300, 4400, 4500, 4600], sliderMax: 4000, step: 50, yMax: 5000,
+      headlines: {
+        honest: '아메리카노 평균 가격, 6년간 500원(12%) 올라',
+        caution: '아메리카노 가격 상승세 계속… 커피값 부담 커져',
+        exaggerate: '[속보] 아메리카노 가격 미친 폭등! 커피 한 잔도 사치 되나'
+      }
+    }
+  };
+  const LEVELS = {
+    honest:     { name: '정직함', color: '#10B981', cls: 'text-xl md:text-2xl font-semibold text-slate-800' },
+    caution:    { name: '주의',   color: '#F59E0B', cls: 'text-2xl md:text-3xl font-extrabold text-amber-700' },
+    exaggerate: { name: '과장됨', color: '#EF4444', cls: 'text-3xl md:text-4xl font-black text-red-600' }
+  };
+  const QUIZ = [
+    {
+      tag: '잘린 축', suspect: '📈 A사 매출 그래프', evidence: 'bar',
+      q: 'A사의 매출 그래프가 1년 만에 2배로 뛴 것처럼 보입니다. 가장 먼저 확인해야 할 곳은?',
+      options: ['막대 색깔이 얼마나 강렬한지', 'y축의 시작값이 0인지', "제목에 '급등'이라는 말이 있는지", '막대가 몇 개인지'],
+      answer: 1,
+      explain: '막대의 높이는 0부터 잰 길이일 때만 값의 크기를 정직하게 보여 줘요. y축이 90억에서 시작하니 10억 차이가 2배처럼 보였던 거예요. 실제로는 100억 → 110억, 10% 증가입니다.'
+    },
+    {
+      tag: '이중 축의 함정', suspect: '🍦 아이스크림 × 물놀이 사고 그래프', evidence: 'dual',
+      q: '아이스크림 판매량과 물놀이 사고 건수를 한 그래프에 겹쳐 그렸더니 두 선이 딱 겹칩니다. 조심해야 할 점은?',
+      options: ['두 선의 색이 같으면 안 된다', '단위가 다르면 아예 그릴 수 없다', '왼쪽·오른쪽 y축 눈금을 조절하면 우연한 일치도 인과관계처럼 보일 수 있다', '선이 겹치면 인과관계가 증명된 것이다'],
+      answer: 2,
+      explain: '이중 축 그래프는 양쪽 축의 범위를 마음대로 정할 수 있어서 두 선을 딱 겹치게 꾸밀 수 있어요. 게다가 둘이 함께 움직인 진짜 이유는 기온이었죠. 함께 움직인다고 원인과 결과인 건 아닙니다.'
+    },
+    {
+      tag: '3D 원그래프 착시', suspect: '🥧 점유율 3D 원그래프', evidence: 'pie',
+      q: '원그래프를 3D로 기울여 앞쪽 조각을 강조하는 기법의 문제점은?',
+      options: ['원근감 때문에 앞쪽 조각이 실제 비율보다 훨씬 크게 보인다', '색이 많아져 눈이 아프다', '전체 합이 100%를 넘게 된다', '문제없다, 입체적이라 더 정확하다'],
+      answer: 0,
+      explain: '3D로 기울이면 앞쪽 조각은 두께와 원근 때문에 넓어 보이고, 뒤쪽 조각은 납작해 보여요. 평면으로 펴 보니 실제 1위는 30%인 A사였고, 앞에 놓인 우리 제품은 25%였습니다.'
+    }
+  ];
+  const BADGES = [
+    { min: 0,   name: '착시 탐색 초보자',    msg: '괜찮아요! 오늘 배운 3초 판별법만 기억하면 다음엔 속지 않아요.' },
+    { min: 250, name: '팩트체크 수습요원',   msg: '감이 오기 시작했어요. 그래프를 보면 축부터 확인하는 습관을 들여 볼까요?' },
+    { min: 400, name: '날카로운 분석가',     msg: '거의 완벽해요! 조금만 더 꼼꼼히 축을 살펴보세요.' },
+    { min: 550, name: '매의 눈 데이터 탐정', msg: '어떤 착시 그래프도 당신을 속일 수 없습니다!' }
+  ];
+  const CASES = [
+    { id: 'case1', num: 'CASE #1', title: '속보의 진실',   sub: '오늘 아침 뉴스에 실린 그래프, 뭔가 수상하다…', img: 'images/case-1.webp' },
+    { id: 'case2', num: 'CASE #2', title: '조작 현장 재현', sub: '범인의 수법을 직접 재현해 보자.', img: 'images/case-2.webp' },
+    { id: 'case3', num: 'CASE #3', title: '세 가지 함정',   sub: '용의 그래프 셋을 심문하라!', img: 'images/case-3.webp' },
+    { id: 'case4', num: 'CASE #4', title: '탐정 인증',     sub: '수사 결과를 정리할 시간이다.', img: 'images/case-4.webp' }
+  ];
+  const HERO_REAL_PCT = (85 - 78) / 78 * 100; // 8.97
+  // 냥탐정 포즈: 분석 개시(explain) · 왜곡 포착(shock/suspect) · 팩트체크(happy) · 정답(winner)
+  const CAT = { explain: 'images/cat-explain.webp', shock: 'images/cat-shock.webp', suspect: 'images/cat-shock.webp', happy: 'images/cat-happy.webp', winner: 'images/cat-winner.webp' };
+  const CAT_EMOJI = { explain: '🐱', shock: '🙀', suspect: '😼', happy: '😸', winner: '😺' };
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const KIOSK = new URLSearchParams(location.search).get('kiosk') === '1';
+  const $ = (id) => document.getElementById(id);
+  const wait = (ms) => new Promise(r => setTimeout(r, reduceMotion ? Math.min(ms, 50) : ms));
+
+  // =============== 상태 ===============
+  const state = {
+    scene: 'title', score: 0, solved: [],
+    guess: null, c1Points: 0,
+    key: 'lunch', level: null, missions: { m1: false, m2: false },
+    quizIdx: 0, quiz: [null, null, null],
+    pts: {}, hints: {}
+  };
+  const CASE_STEPS = { case1: ['c1'], case2: ['m1', 'm2'], case3: ['q0', 'q1', 'q2'], case4: [] };
+  const HINT_CAP = 70; // 힌트를 본 단계는 최대 70점
+
+  // =============== 유틸 ===============
+  const fmt = (v, unit) => unit === '원' ? v.toLocaleString('ko-KR') + '원' : v + '점';
+  const ratioOf = (ds, ymin) => (ds.values[ds.values.length - 1] - ymin) / (ds.values[0] - ymin);
+  const levelOf = (ymin, r) => ymin === 0 ? 'honest' : (r < 2 ? 'caution' : 'exaggerate');
+  const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  function animate(from, to, dur, onStep, onDone) {
+    if (reduceMotion || dur <= 0) { onStep(to); onDone && onDone(); return () => {}; }
+    let raf, start = null, stopped = false;
+    const tick = (ts) => {
+      if (stopped) return;
+      if (start === null) start = ts;
+      const t = Math.min(1, (ts - start) / dur);
+      onStep(from + (to - from) * ease(t));
+      if (t < 1) raf = requestAnimationFrame(tick); else onDone && onDone();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { stopped = true; cancelAnimationFrame(raf); };
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.add('pop-in');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('pop-in'); }, 2600);
+  }
+
+  // 타자기 효과 (요소마다 따로 취소)
+  const typeTokens = new WeakMap();
+  function typeText(el, text, speed = 30) {
+    return new Promise(resolve => {
+      const my = (typeTokens.get(el) || 0) + 1; typeTokens.set(el, my);
+      const done = () => { el.textContent = text; el.classList.remove('typing'); el._finish = null; resolve(); };
+      if (reduceMotion) { done(); return; }
+      el.textContent = ''; el.classList.add('typing');
+      const chars = Array.from(text); let i = 0;
+      el._finish = () => { if (typeTokens.get(el) !== my) return; typeTokens.set(el, my + 1); done(); };
+      const step = () => {
+        if (typeTokens.get(el) !== my) { resolve(); return; }
+        el.textContent = chars.slice(0, ++i).join('');
+        if (i < chars.length) setTimeout(step, speed); else { typeTokens.set(el, my + 1); done(); }
+      };
+      step();
+    });
+  }
+
+  // =============== 효과음 (파일 없이 합성) ===============
+  let sfxOn = true; try { sfxOn = localStorage.getItem('sfx') !== 'off'; } catch {}
+  let actx = null;
+  function tone(freq, t0, dur, { type = 'sine', vol = .18, to = null } = {}) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + .02);
+  }
+  function noise(t0, dur, vol = .25, hp = 800) {
+    const len = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = buf; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
+    src.connect(f).connect(g).connect(actx.destination); src.start(t0);
+  }
+  function sfx(name) {
+    if (!sfxOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t = actx.currentTime + .01;
+      switch (name) {
+        case 'tap':     tone(660, t, .06, { type: 'triangle', vol: .08 }); break;
+        case 'correct': tone(784, t, .14, { type: 'triangle' }); tone(1047, t + .11, .14, { type: 'triangle' }); tone(1319, t + .22, .28, { type: 'triangle' }); break;
+        case 'wrong':   tone(330, t, .18, { type: 'square', vol: .07 }); tone(247, t + .16, .3, { type: 'square', vol: .07 }); break;
+        case 'coin':    tone(988, t, .07, { type: 'square', vol: .05 }); tone(1319, t + .06, .16, { type: 'square', vol: .05 }); break;
+        case 'stamp':   tone(140, t, .18, { vol: .45, to: 50 }); noise(t, .08, .18, 1200); break;
+        case 'paper':   noise(t, .32, .12, 2500); break;
+        case 'hint':    [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * .06, .2, { vol: .07 })); break;
+        case 'win':     [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .12, .25, { type: 'triangle', vol: .16 })); tone(1047, t + .5, .6, { type: 'triangle', vol: .12 }); break;
+      }
+    } catch {}
+  }
+  // 버튼을 누를 때 짧은 클릭음 (정답·오답 등 고유한 소리가 있는 버튼은 제외)
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled || b.dataset.nosfx !== undefined) return; sfx('tap');
+  });
+
+  // =============== 점수 ===============
+  const sumPts = () => Object.values(state.pts).reduce((a, b) => a + b, 0);
+  // 한 단계의 점수를 확정한다 (힌트를 봤으면 최대 70점)
+  function gain(step, base) {
+    const pts = state.hints[step] ? Math.min(base, HINT_CAP) : base;
+    state.pts[step] = pts; addScore(pts); syncHint();
+    return pts;
+  }
+  // 사건을 다시 풀 때: 그 사건부터 뒤의 점수·힌트를 지운다
+  function clearFrom(caseId) {
+    const ids = CASES.map(c => c.id), from = ids.indexOf(caseId);
+    ids.slice(from).forEach(id => CASE_STEPS[id].forEach(st => { delete state.pts[st]; delete state.hints[st]; }));
+    state.solved = state.solved.filter(id => ids.indexOf(id) < from);
+    scoreStop(); state.score = sumPts(); $('scoreVal').textContent = state.score;
+  }
+  let scoreStop = () => {};
+  function addScore(n) {
+    if (!n) return;
+    const from = Number($('scoreVal').textContent) || 0; state.score += n; sfx('coin');
+    const el = $('scoreVal');
+    scoreStop(); scoreStop = animate(from, state.score, 600, v => el.textContent = Math.round(v));
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    const f = $('scoreFloat'); f.textContent = '+' + n; f.classList.remove('float-up'); void f.offsetWidth; f.classList.add('float-up');
+  }
+
+  function renderTrack() {
+    $('caseTrack').innerHTML = CASES.map((c, i) => {
+      const done = state.solved.includes(c.id), cur = state.scene === c.id;
+      const cls = done ? 'bg-honest text-white border-honest' : cur ? 'bg-manila text-ink border-manilaDark' : 'bg-white/70 text-slate-500 border-[#E3D3AE]';
+      return `<li class="h-9 min-w-[2.25rem] px-2 md:px-3 rounded-xl border-2 flex items-center justify-center gap-1 text-sm font-black ${cls}" ${cur ? 'aria-current="step"' : ''}>
+        <span>${done ? '✓' : i + 1}</span><span class="${cur ? 'hidden sm:inline' : 'hidden md:inline'}">${c.title}</span></li>`;
+    }).join('');
+  }
+
+  // =============== 냥탐정 대화 ===============
+  function buildDialog(box) {
+    box.innerHTML = `
+      <div class="flex items-start gap-3 md:gap-4">
+        <div class="cat-frame shrink-0 w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden flex items-center justify-center">
+          <img class="cat-img w-full h-full object-cover object-center" alt="냥탐정">
+          <span class="cat-emoji hidden text-5xl md:text-6xl">🐱</span>
+        </div>
+        <div class="bubble flex-1 px-4 py-3 md:px-5 md:py-4 min-h-[5.5rem] cursor-pointer">
+          <p class="text-xs font-black text-point">냥탐정</p>
+          <p class="line text-base md:text-lg font-semibold leading-relaxed mt-0.5" aria-live="polite"></p>
+          <div class="auto-bar mt-2 opacity-0" aria-hidden="true"></div>
+          <div class="flex items-center justify-between gap-2 mt-1">
+            <button type="button" class="dlg-hint hidden min-h-[44px] rounded-xl bg-[#FEF3A8] border-2 border-[#E7D27A] px-3 text-sm font-black text-ink hover:brightness-95">💡 힌트</button>
+            <button type="button" class="dlg-next hidden ml-auto min-h-[44px] text-base font-black text-slate-600 hover:text-navy px-3">다음 ▼</button>
+          </div>
+        </div>
+      </div>`;
+    box.querySelector('.dlg-hint').addEventListener('click', (e) => { e.stopPropagation(); showHint(box); });
+    const img = box.querySelector('.cat-img');
+    img.onerror = () => { img.classList.add('hidden'); box.querySelector('.cat-emoji').classList.remove('hidden'); };
+  }
+  function setCat(box, expr) {
+    const img = box.querySelector('.cat-img');
+    if (!img.classList.contains('hidden') && !img.src.endsWith(CAT[expr])) img.src = CAT[expr];
+    box.querySelector('.cat-emoji').textContent = CAT_EMOJI[expr];
+    const frame = box.querySelector('.cat-frame'); frame.classList.remove('cat-bounce'); void frame.offsetWidth; frame.classList.add('cat-bounce');
+  }
+  // 대사 여러 줄: 다 쓰이면 잠시 뒤 자동으로 다음 줄 (말풍선을 누르면 바로 넘김)
+  // react()가 끼어들면 남은 대사는 취소된다
+  async function talk(box, script) {
+    const my = (box._talk = (box._talk || 0) + 1);
+    const line = box.querySelector('.line'), btn = box.querySelector('.dlg-next'), bubble = box.querySelector('.bubble');
+    for (let i = 0; i < script.length; i++) {
+      if (box._talk !== my) return;
+      const [expr, text] = script[i];
+      setCat(box, expr); btn.classList.add('hidden');
+      const skip = () => line._finish && line._finish();
+      bubble.addEventListener('click', skip);
+      await typeText(line, text);
+      bubble.removeEventListener('click', skip);
+      if (box._talk !== my) return;
+      if (i < script.length - 1) {
+        btn.classList.remove('hidden');
+        const bar = box.querySelector('.auto-bar'), hold = Math.min(4200, 1400 + Array.from(text).length * 45);
+        bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; bar.style.opacity = '1'; void bar.offsetWidth;
+        bar.style.transition = `transform ${hold}ms linear`; bar.style.transform = 'scaleX(1)';
+        await new Promise(res => {
+          const end = () => { bubble.removeEventListener('click', go); clearInterval(watch); clearTimeout(timer); bar.style.opacity = '0'; res(); };
+          const go = (e) => { if (e.target.closest('.dlg-hint')) return; e.stopPropagation(); end(); };
+          const watch = setInterval(() => { if (box._talk !== my) end(); }, 150);
+          const timer = setTimeout(end, hold);
+          bubble.addEventListener('click', go);
+        });
+      }
+    }
+    if (box._talk === my) btn.classList.add('hidden');
+  }
+  function react(box, expr, text) {
+    box._talk = (box._talk || 0) + 1;
+    box.querySelector('.dlg-next').classList.add('hidden'); box.querySelector('.auto-bar').style.opacity = '0';
+    setCat(box, expr); typeText(box.querySelector('.line'), text);
+  }
+
+  // =============== 힌트 ===============
+  const HINTS = {
+    c1: 'y축 맨 아래 숫자를 봐. 0이 아니라 75부터 시작하지? 첫 막대(78)와 마지막 막대(85) 숫자만 비교해 보자.',
+    m1: "y축이 0부터 시작해야 정직한 그래프야. 슬라이더를 왼쪽 끝까지 밀거나 '정직하게' 버튼을 눌러 봐.",
+    m2: "반대로 y축 시작값을 최대한 올리면 차이가 부풀어. 슬라이더를 오른쪽 끝까지 밀거나 '과장하기' 버튼!",
+    q0: '막대그래프에서 가장 먼저 볼 곳은 축이야. 증거 그래프의 왼쪽 맨 아래 숫자가 0인지 확인해 봐.',
+    q1: '왼쪽 축과 오른쪽 축의 눈금 범위가 서로 달라. 범위를 맘대로 정하면 아무 두 선이나 겹쳐 보이게 할 수 있어.',
+    q2: '3D로 기울이면 앞쪽에 놓인 조각이 두께와 원근 때문에 더 넓어 보여. 숫자가 아니라 위치 때문이야.'
+  };
+  const DLG = () => ({ case1: dlg1, case2: dlg2, case3: dlg3 })[state.scene];
+  function curStep() {
+    if (state.scene === 'case1') return state.guess === null ? 'c1' : null;
+    if (state.scene === 'case2') return !state.missions.m1 ? 'm1' : !state.missions.m2 ? 'm2' : null;
+    if (state.scene === 'case3') return state.quiz[state.quizIdx] === null ? 'q' + state.quizIdx : null;
+    return null;
+  }
+  function syncHint() {
+    const box = DLG(); if (!box) return;
+    const btn = box.querySelector('.dlg-hint'), st = curStep();
+    btn.classList.toggle('hidden', !st);
+    if (st) btn.textContent = state.hints[st] ? '💡 힌트 다시 보기' : `💡 힌트 (최대 ${HINT_CAP}점)`;
+  }
+  function showHint(box) {
+    const st = curStep(); if (!st) return;
+    if (!state.hints[st]) { state.hints[st] = true; toast(`💡 힌트를 봤어요. 이 문제는 최대 ${HINT_CAP}점이에요.`); }
+    sfx('hint'); react(box, 'explain', HINTS[st]); syncHint();
+  }
+
+  // =============== 확인 창 ===============
+  let confirmResolve = null;
+  function askConfirm({ icon = '📁', title, msg, ok }) {
+    $('confirmIcon').textContent = icon; $('confirmTitle').textContent = title; $('confirmMsg').textContent = msg; $('confirmYes').textContent = ok;
+    $('confirmOv').classList.remove('hidden'); $('confirmYes').focus();
+    return new Promise(res => { confirmResolve = res; });
+  }
+  function closeConfirm(v) { $('confirmOv').classList.add('hidden'); if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(v); } }
+  $('confirmYes').addEventListener('click', () => closeConfirm(true));
+  $('confirmNo').addEventListener('click', () => closeConfirm(false));
+  $('confirmOv').addEventListener('click', (e) => { if (e.target === $('confirmOv')) closeConfirm(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('confirmOv').classList.contains('hidden')) closeConfirm(false); });
+
+  // =============== 장면 전환 ===============
+  let sceneToken = 0;
+  async function goScene(id, { intro = true } = {}) {
+    const my = ++sceneToken;
+    const c = CASES.find(x => x.id === id);
+    if (intro && c) {
+      sfx('paper');
+      $('caseIntroImg').src = c.img; $('caseIntroImg').alt = c.title;
+      $('caseIntroNum').textContent = c.num; $('caseIntroTitle').textContent = c.title; $('caseIntroSub').textContent = c.sub;
+      const ov = $('caseIntro'); ov.classList.remove('hidden'); void ov.offsetWidth; ov.classList.remove('opacity-0');
+      const card = $('caseIntroCard'); card.classList.remove('folder-in'); void card.offsetWidth; card.classList.add('folder-in');
+      await wait(1500);
+      ov.classList.add('opacity-0'); await wait(300); ov.classList.add('hidden');
+      if (my !== sceneToken) return;
+    }
+    document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.dataset.scene === id));
+    state.scene = id;
+    $('hud').classList.toggle('hidden', id === 'title');
+    const hv = $('heroVideo');
+    if (id === 'title' && !reduceMotion) hv.play().catch(() => {}); else hv.pause();
+    $('backBtn').classList.toggle('hidden', id === 'title' || id === 'case1');
+    renderTrack();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    ENTER[id] && ENTER[id]();
+    syncHint();
+    if (id !== 'title') armHistory();
+  }
+  function solve(id) { if (!state.solved.includes(id)) state.solved.push(id); renderTrack(); }
+
+  document.querySelectorAll('.next-case').forEach(b => b.addEventListener('click', () => { solve(state.scene); goScene(b.dataset.next); }));
+  $('startBtn').addEventListener('click', () => { bgmPlay(true); goScene('case1'); });
+  async function askHome() {
+    const ok = await askConfirm({ icon: '🏠', title: '처음 화면으로 갈까요?', msg: '지금까지 모은 탐정 점수가 모두 사라져요.', ok: '처음으로' });
+    if (ok) resetAll();
+  }
+  $('homeBtn').addEventListener('click', askHome);
+  // 휴대폰·브라우저의 뒤로가기: 사이트를 떠나지 않고 이전 사건(사건 1·결과 링크에서는 처음으로)
+  let historyArmed = false;
+  function armHistory() { if (!historyArmed) { history.pushState({ game: 1 }, ''); historyArmed = true; } }
+  window.addEventListener('popstate', () => {
+    historyArmed = false;
+    if (state.scene === 'title') return;
+    armHistory();
+    if (!$('confirmOv').classList.contains('hidden')) { closeConfirm(false); return; }
+    if (state.scene === 'case1' || state.fromQR) askHome(); else $('backBtn').click();
+  });
+  $('backBtn').addEventListener('click', async () => {
+    const ids = CASES.map(c => c.id), i = ids.indexOf(state.scene); if (i <= 0) return;
+    const prev = CASES[i - 1];
+    const ok = await askConfirm({ icon: '◀', title: `사건 ${i}로 돌아갈까요?`, msg: `'${prev.title}'부터 다시 풀어요. 이 사건부터 얻은 점수는 다시 매겨져요.`, ok: '돌아가기' });
+    if (!ok) return;
+    c1Stop(); presetStop(); clearFrom(prev.id);
+    goScene(prev.id, { intro: false });
+  });
+
+  // =============== 배경음악 ===============
+  const bgm = new Audio('audio/tracing_the_invisible.mp3');
+  bgm.loop = true; bgm.preload = 'metadata';
+  let bgmVol = 40;
+  try { const v = Number(localStorage.getItem('bgmVol')); if (localStorage.getItem('bgmVol') !== null && v >= 0 && v <= 100) bgmVol = v; } catch {}
+  let bgmFade = () => {};
+  // 아이폰·아이패드는 audio.volume을 무시하므로 Web Audio 게인으로 음량을 조절한다
+  let bgmGain = null;
+  function bgmGraph() {
+    if (bgmGain) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const src = actx.createMediaElementSource(bgm); bgmGain = actx.createGain();
+      src.connect(bgmGain).connect(actx.destination); bgm.volume = 1;
+    } catch { bgmGain = null; }
+  }
+  function setBgmVol(v) {
+    v = Math.min(1, Math.max(0, v));
+    if (bgmGain) bgmGain.gain.value = v; else bgm.volume = v;
+  }
+  function bgmUI() {
+    const playing = !bgm.paused;
+    $('bgmBtn').classList.toggle('playing', playing);
+    $('bgmPlay').textContent = playing ? '⏸' : '▶';
+    $('bgmPlay').setAttribute('aria-label', playing ? '일시정지' : '재생');
+    $('bgmVol').value = bgmVol; $('bgmVol').style.setProperty('--p', bgmVol + '%');
+    $('bgmVolVal').textContent = bgmVol;
+  }
+  function bgmPlay(fadeIn) {
+    if (!bgm.paused || bgmVol === 0) return;
+    bgmFade(); bgmGraph();
+    if (actx && actx.state === 'suspended') actx.resume();
+    setBgmVol(fadeIn ? 0 : bgmVol / 100);
+    bgm.play().then(() => {
+      if (fadeIn) bgmFade = animate(0, bgmVol / 100, 1800, setBgmVol);
+      bgmUI();
+    }).catch(() => bgmUI());
+  }
+  function bgmPause() { bgmFade(); bgm.pause(); bgmUI(); }
+  $('bgmPlay').addEventListener('click', () => bgm.paused ? (bgmVol === 0 && (bgmVol = 40), bgmPlay(false)) : bgmPause());
+  $('bgmVol').addEventListener('input', (e) => {
+    bgmFade(); bgmVol = Number(e.target.value); setBgmVol(bgmVol / 100);
+    try { localStorage.setItem('bgmVol', bgmVol); } catch {}
+    if (bgmVol === 0) bgmPause(); else bgmUI();
+  });
+  $('bgmBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = $('bgmPanel').classList.toggle('hidden') === false;
+    $('bgmBtn').setAttribute('aria-expanded', open);
+  });
+  document.addEventListener('click', (e) => {
+    if (!$('bgm').contains(e.target)) { $('bgmPanel').classList.add('hidden'); $('bgmBtn').setAttribute('aria-expanded', 'false'); }
+  });
+  // 탭을 떠나면 잠시 멈추고, 돌아오면 이어서
+  let bgmWasPlaying = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { bgmWasPlaying = !bgm.paused; if (bgmWasPlaying) bgm.pause(); }
+    else if (bgmWasPlaying) { if (actx && actx.state === 'suspended') actx.resume(); bgm.play().catch(() => {}); }
+    bgmUI();
+  });
+  bgm.addEventListener('play', bgmUI); bgm.addEventListener('pause', bgmUI);
+  const sfxUI = () => $('sfxToggle').setAttribute('aria-checked', String(sfxOn));
+  $('sfxToggle').addEventListener('click', () => { sfxOn = !sfxOn; try { localStorage.setItem('sfx', sfxOn ? 'on' : 'off'); } catch {} sfxUI(); if (sfxOn) sfx('coin'); });
+  sfxUI();
+  bgmUI();
+
+  // =============== Chart.js ===============
+  const valueLabels = {
+    id: 'valueLabels',
+    afterDatasetsDraw(chart, _a, opts) {
+      const { ctx } = chart; const meta = chart.getDatasetMeta(0);
+      const size = Math.round((chart.width < 420 ? 11 : 13) * remScale);
+      ctx.save(); ctx.font = `700 ${size}px "Pretendard Variable", sans-serif`;
+      ctx.fillStyle = '#1E293B'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      meta.data.forEach((bar, i) => {
+        const v = chart.data.datasets[0].data[i];
+        ctx.fillText(opts.unit === '원' ? v.toLocaleString('ko-KR') : (opts.unit && opts.unit !== '점' ? v + opts.unit : String(v)), bar.x, Math.max(chart.chartArea.top + size, bar.y - 4));
+      });
+      ctx.restore();
+    }
+  };
+  const axisBreak = {
+    id: 'axisBreak',
+    afterDraw(chart) {
+      const y = chart.scales.y; if (!y || y.min <= 0) return;
+      const { ctx, chartArea } = chart; const x = chartArea.left; const by = chartArea.bottom - 14;
+      ctx.save(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 8, by - 5, 16, 10);
+      ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x - 8, by - 1); ctx.lineTo(x + 8, by - 7); ctx.moveTo(x - 8, by + 7); ctx.lineTo(x + 8, by + 1); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  const remScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  Chart.defaults.font.size = Math.round(12 * remScale);
+  function makeChart(canvas, { values, unit, ymin, ymax, color }) {
+    return new Chart(canvas, {
+      type: 'bar',
+      data: { labels: YEARS, datasets: [{ data: values.slice(), backgroundColor: color, borderRadius: 8, maxBarThickness: 56 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 150 },
+        layout: { padding: { top: 18 } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmt(c.raw, unit) } }, valueLabels: { unit } },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { weight: '600' } } },
+          y: { min: ymin, max: ymax, beginAtZero: false, grid: { color: '#E2E8F0' },
+               ticks: { maxTicksLimit: 6, callback: (v) => unit === '원' ? Number(v).toLocaleString('ko-KR') : v } }
+        }
+      },
+      plugins: [valueLabels, axisBreak]
+    });
+  }
+
+  // =====================================================
+  // 사건 1. 속보의 진실
+  // =====================================================
+  const dlg1 = $('dlg1'); buildDialog(dlg1);
+  const c1Chart = makeChart($('c1Chart'), { values: DATASETS.lunch.values, unit: '점', ymin: 75, ymax: 90, color: '#EF4444' });
+  let c1Stop = () => {};
+  function c1SetMin(v) { const m = Math.round(v); c1Chart.options.scales.y.min = m; c1Chart.update('none'); $('c1AxisVal').textContent = m; }
+
+  function c1Reset() {
+    c1Stop(); state.guess = null; state.c1Points = 0;
+    c1Chart.data.datasets[0].backgroundColor = '#EF4444'; c1SetMin(75);
+    $('c1Headline').textContent = '[속보] 급식 만족도 역대급 수직 폭등! 멈추지 않는 급성장 신화';
+    $('c1Headline').className = 'text-2xl md:text-3xl font-black text-red-600 leading-snug';
+    $('c1Tag').textContent = '속보'; $('c1Tag').className = 'font-black bg-exaggerate px-2 py-0.5 rounded';
+    $('c1Axis').className = 'absolute top-1 right-1 text-xs font-bold bg-red-50 text-red-600 border border-red-200 rounded-full px-2.5 py-1';
+    $('c1Ask').classList.add('hidden'); $('c1Reveal').classList.add('hidden');
+    document.querySelectorAll('.guess-btn').forEach(b => { b.disabled = false; b.classList.remove('ring-4', 'ring-point', 'opacity-40'); });
+  }
+
+  async function enterCase1() {
+    c1Reset();
+    $('c1Ask').classList.remove('hidden'); $('c1Ask').classList.add('pop-in');
+    await talk(dlg1, [
+      ['explain', '어서 와, 신입 탐정! 나는 냥탐정이야. 오늘 아침 이런 속보가 떴어.'],
+      ['suspect', '급식 만족도가 "역대급 폭등"이래. 그래프를 잘 보고… 몇 % 올랐을지 맞혀 봐!']
+    ]);
+  }
+
+  function c1Guess(guess, btn) {
+    if (state.guess !== null) return;
+    state.guess = guess; syncHint();
+    document.querySelectorAll('.guess-btn').forEach(b => { b.disabled = true; if (b !== btn) b.classList.add('opacity-40'); });
+    btn.classList.add('ring-4', 'ring-point');
+    react(dlg1, 'suspect', '좋아, 그럼 진실을 확인해 볼까? y축을 0으로 돌려 보자…');
+    c1Stop = animate(75, 0, 1800, c1SetMin, () => {
+      c1Chart.data.datasets[0].backgroundColor = '#10B981'; c1Chart.update();
+      $('c1Axis').className = 'absolute top-1 right-1 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2.5 py-1';
+      $('c1Tag').textContent = '팩트 체크'; $('c1Tag').className = 'font-black bg-honest px-2 py-0.5 rounded';
+      $('c1Headline').className = 'text-xl md:text-2xl font-bold text-slate-800 leading-snug';
+      $('c1Headline').textContent = '급식 만족도 6년간 +7점, 꾸준하고 완만한 상승';
+      const times = guess / HERO_REAL_PCT;
+      if (guess <= 10) {
+        state.c1Points = gain('c1', 100); sfx('correct');
+        $('c1Verdict').innerHTML = '👀 정답! 그래프에 속지 않았어요.';
+        react(dlg1, 'happy', '대단해! 처음부터 간파하다니, 타고난 탐정인걸?');
+      } else {
+        state.c1Points = gain('c1', guess === 50 ? 40 : 20); sfx('wrong');
+        $('c1Verdict').innerHTML = `😱 실제보다 <span class="text-exaggerate text-2xl font-black">${times.toFixed(1)}배</span> 과장해서 봤어요.`;
+        react(dlg1, 'shock', `냥?! 실제론 9%인데 ${times.toFixed(1)}배나 크게 봤어! 범인은 바로… 잘린 y축이야!`);
+      }
+      $('c1Reveal').classList.remove('hidden'); $('c1Reveal').classList.add('pop-in');
+    });
+  }
+  document.querySelectorAll('.guess-btn').forEach(b => b.addEventListener('click', () => c1Guess(Number(b.dataset.guess), b)));
+
+  // =====================================================
+  // 사건 2. 조작 현장 재현
+  // =====================================================
+  const dlg2 = $('dlg2'); buildDialog(dlg2);
+  const mainChart = makeChart($('mainChart'), { values: DATASETS.lunch.values, unit: '점', ymin: 75, ymax: 90, color: '#EF4444' });
+  const refChart  = makeChart($('refChart'),  { values: DATASETS.lunch.values, unit: '점', ymin: 0,  ymax: undefined, color: '#94A3B8' });
+  const slider = $('ySlider');
+  let presetStop = () => {};
+  let labLive = false;
+
+  Object.entries(DATASETS).forEach(([key, ds]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.key = key; b.textContent = ds.tab;
+    b.addEventListener('click', () => selectTab(key));
+    $('tabs').appendChild(b);
+  });
+
+  function selectTab(key, { silent = false } = {}) {
+    presetStop();
+    state.key = key; const ds = DATASETS[key];
+    document.querySelectorAll('#tabs button').forEach(b => {
+      const on = b.dataset.key === key;
+      b.setAttribute('aria-selected', on);
+      b.className = 'flex-1 sm:flex-none min-h-[48px] px-2 sm:px-5 text-sm sm:text-base rounded-full border-2 font-bold transition ' +
+        (on ? 'bg-navy text-white border-navy' : 'bg-white text-slate-600 border-[#E3D3AE] hover:border-slate-400');
+    });
+    slider.max = ds.sliderMax; slider.step = ds.step; slider.value = ds.sliderMax;
+    $('sliderMaxLabel').textContent = `${fmt(ds.sliderMax, ds.unit)} · 최대 과장`;
+    $('newsTopic').textContent = ds.topic;
+    $('mainUnit').textContent = ds.unitNote + ' · 체험용 가상 데이터';
+    [mainChart, refChart].forEach(c => {
+      c.data.datasets[0].data = ds.values.slice();
+      c.options.scales.y.max = c === mainChart ? ds.yMax : undefined;
+      c.options.plugins.valueLabels.unit = ds.unit;
+      c.options.plugins.tooltip.callbacks.label = (ctx) => fmt(ctx.raw, ds.unit);
+      c.options.scales.y.ticks.callback = (v) => ds.unit === '원' ? Number(v).toLocaleString('ko-KR') : v;
+    });
+    refChart.update();
+    state.level = null;
+    applyLab({ silent });
+  }
+
+  function applyLab({ silent = false } = {}) {
+    const ds = DATASETS[state.key];
+    const ymin = Number(slider.value);
+    const r = ratioOf(ds, ymin), realR = ratioOf(ds, 0);
+    const level = levelOf(ymin, r), L = LEVELS[level], prev = state.level;
+
+    mainChart.options.scales.y.min = ymin;
+    mainChart.data.datasets[0].backgroundColor = L.color;
+    mainChart.update();
+
+    $('sliderVal').textContent = fmt(ymin, ds.unit);
+    ['honest', 'caution', 'exaggerate'].forEach(k => { $('light' + k[0].toUpperCase() + k.slice(1)).className = 'light' + (k === level ? ' on-' + k : ''); });
+    $('verdictLabel').textContent = L.name; $('verdictLabel').style.color = L.color;
+    $('ratioBig').textContent = r.toFixed(2) + '배'; $('ratioBig').style.color = L.color;
+    const first = ds.values[0], last = ds.values[ds.values.length - 1], diff = last - first, pct = diff / first * 100;
+    $('ratioText').innerHTML = `실제 차이는 <b>+${fmt(diff, ds.unit)}(약 +${pct.toFixed(1)}%)</b>이지만, 지금 2026년 막대는 2021년 막대보다 <b style="color:${L.color}">${r.toFixed(1)}배</b> 높아 보여요. <span class="text-slate-500">(정직하게는 ${realR.toFixed(2)}배)</span>`;
+
+    if (level !== prev) {
+      const h = $('labHeadline');
+      h.className = 'mt-2 min-h-[4.5rem] md:min-h-[5.5rem] leading-snug ' + L.cls;
+      typeText(h, ds.headlines[level], 28);
+      $('labHeadlineSr').textContent = `${L.name}: ${ds.headlines[level]}`;
+      const tick = $('ticker');
+      if (level === 'exaggerate') {
+        const t = `🚨 속보 · ${ds.headlines.exaggerate.replace('[속보] ', '')} · 단독 · 충격 · 지금 바로 확인 · `;
+        $('tickerText').textContent = t; $('tickerText2').textContent = t; tick.classList.remove('hidden');
+      } else tick.classList.add('hidden');
+      const stamp = $('stamp'); stamp.classList.remove('show');
+      if (level === 'honest') { stamp.classList.remove('hidden'); void stamp.offsetWidth; stamp.classList.add('show'); if (labLive && !silent) sfx('stamp'); } else stamp.classList.add('hidden');
+      if (labLive && !silent && prev && level === 'exaggerate' && !reduceMotion) {
+        const card = $('newsCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      }
+      state.level = level;
+      if (labLive && !silent) catOnLevel(level);
+    }
+
+    if (labLive && !silent) {
+      if (!state.missions.m1 && level === 'honest') {
+        state.missions.m1 = true; gain('m1', 100); sfx('correct'); renderMissions();
+        react(dlg2, 'happy', '바로 그거야! 0부터 그리니까 진짜 모습이 보이지? 이번엔 네가 악덕 기자가 될 차례야. 착시 배수 3배 이상!');
+      } else if (state.missions.m1 && !state.missions.m2 && r >= 3) {
+        state.missions.m2 = true; gain('m2', 100); sfx('correct'); renderMissions();
+        react(dlg2, 'shock', `으악, ${r.toFixed(1)}배 폭등 기사 완성! 숫자는 하나도 안 바꿨는데 이렇게 쉽게 속일 수 있다니…`);
+        $('c2Next').classList.remove('hidden'); $('c2Next').classList.add('pop-in');
+      }
+    }
+  }
+
+  let lastCatLevel = null;
+  function catOnLevel(level) {
+    if (level === lastCatLevel) return; lastCatLevel = level;
+    if (state.missions.m2) return;
+    if (state.missions.m1) { if (level === 'caution') react(dlg2, 'suspect', '음… 아직 덜 부풀었어. y축을 더 올려 봐!'); return; }
+    if (level === 'caution') react(dlg2, 'suspect', '조금 나아졌지만 아직 축이 잘려 있어. 끝까지!');
+    else if (level === 'exaggerate') react(dlg2, 'shock', '앗, 다시 폭등 기사가 됐어! 슬라이더를 왼쪽 끝까지!');
+  }
+
+  function renderMissions() {
+    const box = (el, n, title, sub, done, active) => {
+      el.className = 'flex items-start gap-3 rounded-2xl border-2 p-3.5 transition ' +
+        (done ? 'border-honest bg-emerald-50' : active ? 'border-point bg-blue-50' : 'border-[#E3D3AE] bg-white/60 opacity-60');
+      el.innerHTML = `<span class="shrink-0 w-8 h-8 rounded-full border-2 font-black flex items-center justify-center ${done ? 'bg-honest border-honest text-white' : active ? 'bg-white border-point text-point' : 'bg-white border-slate-300 text-slate-500'}">${done ? '✓' : n}</span>
+        <div><p class="font-bold">${title} <span class="text-xs font-black ${done ? 'text-honest' : 'text-slate-500'}">+100</span></p><p class="text-sm text-slate-500 mt-0.5">${sub}</p></div>`;
+    };
+    box($('mission1'), 1, '미션 1. 과장 헤드라인을 정직하게 되돌려라!', '신호등을 🟢 정직함으로', state.missions.m1, true);
+    box($('mission2'), 2, '미션 2. 이번엔 네가 기자! 폭등처럼 보이게 하라', '착시 배수 3배 이상 (미션 1 완료 후)', state.missions.m2, state.missions.m1);
+  }
+
+  slider.addEventListener('input', () => { presetStop(); applyLab(); });
+  function goPreset(target) {
+    presetStop(); const ds = DATASETS[state.key];
+    presetStop = animate(Number(slider.value), target, 700, (v) => { slider.value = Math.round(v / ds.step) * ds.step; applyLab(); });
+  }
+  $('presetExaggerate').addEventListener('click', () => goPreset(DATASETS[state.key].sliderMax));
+  $('presetHonest').addEventListener('click', () => goPreset(0));
+
+  async function enterCase2() {
+    labLive = false; lastCatLevel = null;
+    state.missions = { m1: false, m2: false }; renderMissions();
+    $('c2Next').classList.add('hidden');
+    selectTab('lunch', { silent: true });
+    labLive = true;
+    await talk(dlg2, [
+      ['explain', '이제 범인의 수법을 재현해 보자. 아래 슬라이더가 바로 y축 시작값이야.'],
+      ['suspect', '먼저 이 과장 기사를 정직한 보도로 되돌려 봐. 신호등이 초록이 될 때까지!']
+    ]);
+  }
+
+  // =====================================================
+  // 사건 3. 세 가지 함정
+  // =====================================================
+  const dlg3 = $('dlg3'); buildDialog(dlg3);
+  // ---------- 증거 그래프: 조작 버전 → (정답 공개 후) 정직 버전 ----------
+  const EVIDENCE = {
+    bar: {
+      text: {
+        mis:    { head: '[단독] A사 매출 1년 만에 2배 폭증!', note: 'y축이 <b>90억</b>에서 시작해요. 10억 차이가 2배처럼 보이죠.' },
+        honest: { head: 'A사 매출 100억 → 110억, 10% 증가', note: 'y축을 <b>0</b>부터 그리면 두 막대는 거의 비슷해요.' }
+      },
+      build(body) {
+        body.innerHTML = '<canvas role="img" aria-label="A사 연도별 매출 막대그래프"></canvas>';
+        const chart = makeChart(body.querySelector('canvas'), { values: [100, 110], unit: '억', ymin: 90, ymax: 115, color: '#EF4444' });
+        chart.data.labels = ['2025년', '2026년']; chart.data.datasets[0].maxBarThickness = 90;
+        chart.options.plugins.tooltip.callbacks.label = (c) => c.raw + '억 원';
+        chart.update('none');
+        let stop = () => {};
+        return {
+          show(mode, anim) {
+            stop();
+            const to = mode === 'mis' ? 90 : 0, from = chart.options.scales.y.min;
+            stop = animate(from, to, anim ? 1500 : 0, v => { chart.options.scales.y.min = Math.round(v); chart.update('none'); },
+              () => { chart.data.datasets[0].backgroundColor = mode === 'mis' ? '#EF4444' : '#10B981'; chart.update(); });
+          },
+          destroy() { stop(); chart.destroy(); }
+        };
+      }
+    },
+    dual: {
+      text: {
+        mis:    { head: '아이스크림이 물놀이 사고를 부른다?!', note: '왼쪽(아이스크림)과 오른쪽(사고) 축의 범위를 <b>서로 다르게</b> 맞춰 두 선을 겹쳤어요.' },
+        honest: { head: "같은 눈금에선 딴판! 진짜 원인은 '기온'", note: '같은 눈금(0~40)에 놓으면 두 선은 전혀 겹치지 않아요. 둘 다 <b style="color:#D97706">기온(주황 점선)</b>을 따라 움직였을 뿐이에요.' }
+      },
+      build(body) {
+        body.innerHTML = '<canvas role="img" aria-label="월별 아이스크림 판매량과 물놀이 사고 건수 이중 축 선그래프"></canvas>';
+        const ds = (label, data, color, axis, extra = {}) => ({ label, data, borderColor: color, backgroundColor: color, yAxisID: axis, tension: .35, pointRadius: 4, borderWidth: 3, ...extra });
+        const chart = new Chart(body.querySelector('canvas'), {
+          type: 'line',
+          data: {
+            labels: ['5월', '6월', '7월', '8월', '9월'],
+            datasets: [
+              ds('아이스크림 판매량(만 개)', [12, 20, 31, 34, 18], '#3B82F6', 'y'),
+              ds('물놀이 사고(건)', [3, 6, 10, 11, 5], '#EF4444', 'y1'),
+              ds('기온(°C)', [18, 23, 28, 30, 24], '#F59E0B', 'y', { borderDash: [6, 5], pointRadius: 0, hidden: true })
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: { duration: 1200 },
+            plugins: { legend: { position: 'bottom', onClick: () => {}, labels: { boxWidth: 12, font: { size: 11, weight: '600' }, filter: (it, data) => !data.datasets[it.datasetIndex].hidden } } },
+            scales: {
+              x: { grid: { display: false } },
+              y:  { position: 'left',  min: 10,  max: 35,    title: { display: true, text: '아이스크림(만 개)', color: '#3B82F6', font: { weight: '700' } }, grid: { color: '#E2E8F0' } },
+              y1: { position: 'right', min: 2.5, max: 11.25, title: { display: true, text: '사고(건)', color: '#EF4444', font: { weight: '700' } }, grid: { display: false }, ticks: { stepSize: 2 } }
+            }
+          }
+        });
+        return {
+          show(mode, anim) {
+            const y = chart.options.scales.y, y1 = chart.options.scales.y1;
+            if (mode === 'mis') {
+              Object.assign(y, { min: 10, max: 35 }); y.title.text = '아이스크림(만 개)';
+              Object.assign(y1, { min: 2.5, max: 11.25, display: true });
+              chart.data.datasets[2].hidden = true;
+            } else {
+              Object.assign(y, { min: 0, max: 40 }); y.title.text = '같은 눈금 (0~40)';
+              Object.assign(y1, { min: 0, max: 40, display: false });
+              chart.data.datasets[2].hidden = false;
+            }
+            chart.update(anim ? undefined : 'none');
+          },
+          destroy() { chart.destroy(); }
+        };
+      }
+    },
+    pie: {
+      text: {
+        mis:    { head: '우리 제품, 점유율 압도적 1위!', note: '앞쪽 빨간 조각이 가장 커 보이죠? <b>원근감</b> 때문이에요.' },
+        honest: { head: '실제 1위는 A사(30%) · 우리 제품은 25%', note: '평면으로 펴면 <b>A사(파랑) 30%</b>가 가장 크고, 우리 제품(빨강)은 25%예요.' }
+      },
+      build(body) {
+        const layers = Array.from({ length: 14 }, (_, i) =>
+          `<div class="layer" style="transform:translateZ(${-i * 2}px);${i ? 'filter:brightness(.72)' : ''}"></div>`).join('');
+        body.innerHTML = `
+          <div class="pie3d-view absolute inset-0 flex flex-col items-center justify-center">
+            <div class="pie3d-wrap w-full"><div class="pie3d">${layers}</div></div>
+            <div class="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-6 text-xs font-bold">
+              <span class="text-red-600">● 우리 제품</span><span class="text-blue-600">● A사</span><span class="text-slate-500">● B사</span><span class="text-amber-600">● C사</span>
+            </div>
+          </div>
+          <div class="pie2d-view absolute inset-0 hidden"><canvas role="img" aria-label="시장 점유율 도넛 그래프"></canvas></div>`;
+        const v3 = body.querySelector('.pie3d-view'), v2 = body.querySelector('.pie2d-view');
+        let chart = null;
+        const draw = (anim) => {
+          if (chart) chart.destroy();
+          chart = new Chart(v2.querySelector('canvas'), {
+            type: 'doughnut',
+            data: { labels: ['A사 30%', '우리 제품 25%', 'B사 25%', 'C사 20%'],
+                    datasets: [{ data: [30, 25, 25, 20], backgroundColor: ['#3B82F6', '#EF4444', '#94A3B8', '#F59E0B'], borderColor: '#fff', borderWidth: 3 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '52%',
+                       animation: anim ? { animateRotate: true, duration: 1400 } : false,
+                       plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 12, weight: '700' } } },
+                                  tooltip: { callbacks: { label: (c) => c.label } } } }
+          });
+        };
+        return {
+          show(mode, anim) {
+            v3.classList.toggle('hidden', mode !== 'mis');
+            v2.classList.toggle('hidden', mode === 'mis');
+            if (mode !== 'mis') draw(anim);
+          },
+          destroy() { if (chart) chart.destroy(); }
+        };
+      }
+    }
+  };
+
+  let evCtl = null;
+  function setEvidence(mode, anim, revealed) {
+    const item = QUIZ[state.quizIdx], t = EVIDENCE[item.evidence].text[mode];
+    const tag = $('evTag'), head = $('evHead');
+    tag.textContent = mode === 'mis' ? '증거물 · 조작 버전' : '증거물 · 정직 버전';
+    tag.className = 'text-xs font-black px-2 py-0.5 rounded text-white ' + (mode === 'mis' ? 'bg-exaggerate' : 'bg-honest');
+    head.textContent = t.head;
+    head.className = 'font-black text-lg mt-2 leading-snug ' + (mode === 'mis' ? 'text-red-600' : 'text-emerald-700');
+    $('evNote').innerHTML = revealed ? t.note : '';
+    document.querySelectorAll('#evToggle button').forEach(b => {
+      const on = b.dataset.v === mode;
+      b.className = 'min-h-[44px] rounded-xl border-2 font-bold text-sm transition ' +
+        (on ? (mode === 'mis' ? 'bg-red-50 border-red-300 text-red-700' : 'bg-emerald-50 border-emerald-300 text-emerald-700') : 'bg-white border-[#E3D3AE] text-slate-500');
+    });
+    evCtl.show(mode, anim);
+  }
+
+  function renderQuestion() {
+    const qi = state.quizIdx, item = QUIZ[qi];
+    $('quizIdx').textContent = qi + 1;
+    $('quizNext').classList.add('hidden');
+    if (evCtl) { evCtl.destroy(); evCtl = null; }
+    const box = $('quizBox');
+    box.innerHTML = `
+      <div class="paper p-5 pop-in">
+        <p class="text-sm font-black text-point">용의자 ${qi + 1} · ${item.suspect} <span class="text-slate-500">(${item.tag})</span></p>
+        <p class="text-lg md:text-xl font-bold mt-1 leading-snug">${item.q}</p>
+        <div class="mt-4 grid lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border-2 border-[#E3D3AE] bg-slate-50 p-4">
+            <div class="flex items-center justify-between gap-2">
+              <span id="evTag"></span><span class="text-xs text-slate-500">체험용 가상 데이터</span>
+            </div>
+            <p id="evHead"></p>
+            <div id="evBody" class="relative h-60 md:h-64 mt-2"></div>
+            <p id="evNote" class="text-sm text-slate-600 mt-2 leading-relaxed" aria-live="polite"></p>
+            <div id="evToggle" class="hidden grid grid-cols-2 gap-2 mt-3">
+              <button type="button" data-v="mis">조작 버전</button><button type="button" data-v="honest">정직 버전</button>
+            </div>
+          </div>
+          <div class="grid gap-2.5 content-start" role="group" aria-label="보기"></div>
+        </div>
+        <div class="explain hidden mt-4 rounded-2xl p-4" aria-live="polite"></div>
+      </div>`;
+    evCtl = EVIDENCE[item.evidence].build($('evBody'));
+    setEvidence('mis', false, false);
+    document.querySelectorAll('#evToggle button').forEach(b => b.addEventListener('click', () => setEvidence(b.dataset.v, true, true)));
+    const grid = box.querySelector('[role=group]');
+    item.options.forEach((opt, oi) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.nosfx = '';
+      b.className = 'text-left min-h-[54px] rounded-2xl border-2 border-[#E3D3AE] bg-white px-4 py-3 font-semibold hover:border-point hover:bg-blue-50 transition';
+      b.innerHTML = `<span class="font-black text-slate-500 mr-2">${'ABCD'[oi]}</span>${opt}`;
+      b.addEventListener('click', () => answer(oi));
+      grid.appendChild(b);
+    });
+  }
+  function answer(oi) {
+    const qi = state.quizIdx; if (state.quiz[qi] !== null) return;
+    const item = QUIZ[qi], ok = oi === item.answer; state.quiz[qi] = ok;
+    const box = $('quizBox');
+    box.querySelectorAll('[role=group] button').forEach((b, i) => {
+      b.disabled = true;
+      if (i === item.answer) b.className = 'text-left min-h-[54px] rounded-2xl border-2 border-honest bg-emerald-50 px-4 py-3 font-bold text-emerald-800';
+      else if (i === oi) b.className = 'text-left min-h-[54px] rounded-2xl border-2 border-exaggerate bg-red-50 px-4 py-3 font-semibold text-red-700';
+      else b.classList.add('opacity-40');
+    });
+    const ex = box.querySelector('.explain');
+    ex.className = 'explain mt-4 rounded-2xl p-4 pop-in ' + (ok ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900');
+    const got = ok ? gain('q' + qi, 100) : 0; sfx(ok ? 'correct' : 'wrong'); syncHint();
+    ex.innerHTML = `<p class="font-black">${ok ? '⭕ 자백 받아냄! +' + got : '❌ 용의자가 빠져나갔다…'}</p><p class="mt-1">${item.explain}</p>`;
+    if (ok) { react(dlg3, 'happy', ['정확해! 축을 0으로 돌리니 2배 폭증이 사라졌지?', '훌륭해! 축을 맞추면 두 선은 딴판이야. 진짜 범인은 기온!', '완벽해! 평면으로 펴니 진짜 1위가 드러났어.'][qi]); }
+    else react(dlg3, 'shock', '앗, 아깝다! 증거 그래프가 어떻게 바뀌는지 잘 봐 둬.');
+    // 증거 그래프 정체 공개
+    setTimeout(() => {
+      if (state.quizIdx !== qi || !evCtl) return;
+      setEvidence('honest', true, true);
+      $('evToggle').classList.remove('hidden');
+    }, reduceMotion ? 0 : 350);
+    const btn = $('quizNext');
+    btn.textContent = qi < QUIZ.length - 1 ? '다음 심문 ▶' : '최종 보고서 작성 ▶';
+    btn.classList.remove('hidden'); btn.classList.add('pop-in');
+  }
+  $('quizNext').addEventListener('click', () => {
+    if (state.quizIdx < QUIZ.length - 1) {
+      state.quizIdx++; renderQuestion(); syncHint();
+      react(dlg3, 'suspect', ['다음 용의자는… 축이 두 개인 그래프야. 두 선이 너무 딱 맞아. 수상해.', '마지막 용의자! 입체로 기울인 원그래프다. 어느 조각이 제일 커 보여?'][state.quizIdx - 1]);
+    } else { solve('case3'); goScene('case4'); }
+  });
+  async function enterCase3() {
+    state.quizIdx = 0; state.quiz = [null, null, null];
+    renderQuestion();
+    await talk(dlg3, [['suspect', '수상한 그래프 셋을 잡아 왔어. 하나씩 심문해서 수법을 밝혀내자!']]);
+  }
+
+  // =====================================================
+  // 사건 4. 탐정 인증
+  // =====================================================
+  const dlg4 = $('dlg4'); buildDialog(dlg4);
+  const quizScore = () => state.quiz.filter(Boolean).length;
+  const missionCount = () => (state.missions.m1 ? 1 : 0) + (state.missions.m2 ? 1 : 0);
+  const tierOf = (s) => { let t = 0; BADGES.forEach((b, i) => { if (s >= b.min) t = i; }); return t; };
+  function c1Line() {
+    const g = state.guess;
+    if (g === null) return '속보의 진실: 미해결';
+    if (g <= 10) return '속보의 진실: 처음부터 간파!';
+    return `속보의 진실: +9%를 ${g}%로 봤지만 이제는 간파!`;
+  }
+
+  // ---------- 결과 링크 (부스 QR → 학생 휴대폰) ----------
+  // 주소의 # 뒤에 점수만 담는다. # 뒤는 서버로 전송되지 않으며 이름은 담지 않는다.
+  const DEPLOY_URL = 'https://buyeo-ssam.vercel.app/';
+  const RESULT_STEPS = ['c1', 'm1', 'm2', 'q0', 'q1', 'q2'];
+  function siteUrl() {
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    return location.protocol === 'https:' && !local ? location.origin + location.pathname : DEPLOY_URL;
+  }
+  function resultCode() {
+    return 'v1.' + state.guess + '.' + RESULT_STEPS.map(k => state.pts[k] ?? 'x').join('.');
+  }
+  function loadResultCode(code) {
+    const m = /^v1\.(10|50|100|200)((?:\.(?:\d{1,3}|x)){6})$/.exec(code || ''); if (!m) return false;
+    const vals = m[2].slice(1).split('.');
+    if (vals.some(v => v !== 'x' && Number(v) > 100)) return false;
+    state.guess = Number(m[1]); state.pts = {};
+    RESULT_STEPS.forEach((k, i) => { if (vals[i] !== 'x') state.pts[k] = Number(vals[i]); });
+    state.c1Points = state.pts.c1 || 0;
+    state.missions = { m1: (state.pts.m1 || 0) > 0, m2: (state.pts.m2 || 0) > 0 };
+    state.quiz = [0, 1, 2].map(i => (state.pts['q' + i] || 0) > 0);
+    state.score = sumPts(); $('scoreVal').textContent = state.score;
+    state.solved = ['case1', 'case2', 'case3']; state.fromQR = true;
+    return true;
+  }
+  function renderQR() {
+    const url = siteUrl() + '#card=' + resultCode();
+    try {
+      const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+      $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+      const svg = $('qrBox').querySelector('svg'); if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); }
+    } catch (e) { $('qrBox').textContent = 'QR을 만들지 못했어요.'; }
+    $('qrUrl').textContent = url;
+  }
+
+  async function enterCase4() {
+    const t = tierOf(state.score), b = BADGES[t];
+    $('cardQR').classList.toggle('hidden', !KIOSK);
+    $('cardSelf').classList.toggle('hidden', KIOSK);
+    $('copyBtn').classList.toggle('hidden', KIOSK);
+    if (KIOSK) renderQR();
+    if (state.fromQR) $('backBtn').classList.add('hidden');
+    $('badgeImg').src = `images/badge-${t + 1}.webp`; $('badgeImg').alt = `Level ${t + 1} ${b.name} 배지`;
+    $('levelName').textContent = b.name; $('levelMsg').textContent = b.msg;
+    $('summaryList').innerHTML = [
+      `🗞 ${c1Line()} <b class="text-point">+${state.c1Points}</b>`,
+      `🧪 조작 현장 재현: 미션 ${missionCount()}/2 <b class="text-point">+${(state.pts.m1 || 0) + (state.pts.m2 || 0)}</b>`,
+      `🔎 세 가지 함정: ${quizScore()}/3 자백 <b class="text-point">+${(state.pts.q0 || 0) + (state.pts.q1 || 0) + (state.pts.q2 || 0)}</b>`
+    ].map(x => `<li>${x}</li>`).join('');
+    $('finalScore').textContent = '0';
+    $('closedStamp').classList.add('hidden'); $('closedStamp').classList.remove('show');
+    $('cardPreviewWrap').classList.add('hidden');
+    animate(0, state.score, 1200, v => $('finalScore').textContent = Math.round(v), () => {
+      const s = $('closedStamp'); s.classList.remove('hidden'); void s.offsetWidth; s.classList.add('show'); sfx('stamp'); setTimeout(() => sfx('win'), 250);
+      solve('case4');
+    });
+    await talk(dlg4, [
+      ['winner', `수고했어, 탐정! 최종 점수는 ${state.score}점. 오늘부터 너는 '${b.name}'이야!`],
+      ['explain', '그래프를 보면 꼭 기억해. y축 0, 눈금 간격, 출처와 단위. 이 세 가지면 누구도 널 속일 수 없어!']
+    ]);
+  }
+
+  $('copyBtn').addEventListener('click', async () => {
+    const b = BADGES[tierOf(state.score)];
+    const url = location.protocol.startsWith('http') ? ' ' + location.href.split(/[?#]/)[0] : '';
+    const text = `[그래프 착시 판별소] 냥탐정과 사건 4건 해결! 나는 '${b.name}' (탐정 점수 ${state.score}/600) · 3초 판별법: ① y축은 0에서 시작? ② 눈금 간격 일정? ③ 출처·단위 명확?${url}`;
+    try { await navigator.clipboard.writeText(text); toast('📋 결과 문구를 복사했어요!'); }
+    catch {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('📋 결과 문구를 복사했어요!'); } catch { toast('복사에 실패했어요.'); }
+      ta.remove();
+    }
+  });
+
+  // ---------- 인증 카드 ----------
+  function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function fitText(ctx, text, maxW, weight, size) { let s = size; ctx.font = `${weight} ${s}px "Pretendard Variable", sans-serif`; while (ctx.measureText(text).width > maxW && s > 18) { s -= 2; ctx.font = `${weight} ${s}px "Pretendard Variable", sans-serif`; } }
+  const loadImg = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+
+  async function makeCard() {
+    const t = tierOf(state.score), b = BADGES[t];
+    const name = ($('nameInput').value.trim() || '신입 탐정');
+    const date = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    const lines = ['그래프 착시 판별소', '냥탐정 공인 탐정 인증서', `${name} 님은`, b.name, `탐정 점수 ${state.score} / 600`, c1Line(),
+      `조작 현장 재현 미션 ${missionCount()}/2 · 함정 심문 ${quizScore()}/3`, '3초 판별법', '① y축은 0에서 시작?  ② 눈금 간격 일정?  ③ 출처·단위 명확?', date, '사건 종결', 'CASE FILE'];
+    try { await Promise.all([900, 800, 700, 600].map(w => document.fonts.load(`${w} 40px "Pretendard Variable"`, lines.join('')))); } catch {}
+    const [badge, cat] = await Promise.all([loadImg(`images/badge-${t + 1}.webp`), loadImg(CAT.winner)]);
+
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#F3ECDD'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(120,90,50,.10)'; for (let x = 9; x < W; x += 18) for (let y = 9; y < H; y += 18) { ctx.beginPath(); ctx.arc(x, y, 1.2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#F1DFAE'; rrect(ctx, 60, 50, 330, 90, 22); ctx.fill();
+    ctx.fillStyle = '#FBF7EF'; ctx.strokeStyle = '#E3D3AE'; ctx.lineWidth = 4; rrect(ctx, 60, 100, W - 120, H - 160, 36); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#6B4E1E'; ctx.font = '800 30px "Pretendard Variable", sans-serif'; ctx.textAlign = 'left'; ctx.fillText('CASE FILE', 92, 88);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#3B82F6'; ctx.font = '700 30px "Pretendard Variable", sans-serif'; ctx.fillText('그래프 착시 판별소', W / 2, 180);
+    ctx.fillStyle = '#1E293B'; ctx.font = '800 54px "Pretendard Variable", sans-serif'; ctx.fillText('냥탐정 공인 탐정 인증서', W / 2, 250);
+    if (badge) ctx.drawImage(badge, W / 2 - 230, 290, 400, 400);
+    if (cat) {
+      const ch = 380, cw = ch * cat.width / cat.height, cx = W - 110 - cw, cy = 300;
+      ctx.save(); rrect(ctx, cx, cy, cw, ch, 28); ctx.clip(); ctx.drawImage(cat, cx, cy, cw, ch); ctx.restore();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; rrect(ctx, cx, cy, cw, ch, 28); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#64748B'; fitText(ctx, `${name} 님은`, 860, 600, 40); ctx.fillText(`${name} 님은`, W / 2, 775);
+    ctx.fillStyle = '#1E293B'; fitText(ctx, b.name, 880, 800, 74); ctx.fillText(b.name, W / 2, 860);
+    ctx.font = '800 34px "Pretendard Variable", sans-serif';
+    const pill = `탐정 점수 ${state.score} / 600`, pw = ctx.measureText(pill).width + 64;
+    ctx.fillStyle = '#1E293B'; rrect(ctx, W / 2 - pw / 2, 890, pw, 64, 32); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(pill, W / 2, 934);
+    ctx.fillStyle = '#334155'; fitText(ctx, lines[5], 880, 600, 30); ctx.fillText(lines[5], W / 2, 1005);
+    fitText(ctx, lines[6], 880, 600, 30); ctx.fillText(lines[6], W / 2, 1050);
+    ctx.fillStyle = '#FEF3A8'; rrect(ctx, 120, 1085, W - 240, 120, 18); ctx.fill();
+    ctx.fillStyle = '#3B2F22'; ctx.font = '800 28px "Pretendard Variable", sans-serif'; ctx.fillText('⏱ 3초 판별법', W / 2, 1130);
+    fitText(ctx, lines[8], W - 300, 600, 27); ctx.fillText(lines[8], W / 2, 1176);
+    ctx.fillStyle = '#94A3B8'; ctx.font = '600 26px "Pretendard Variable", sans-serif'; ctx.fillText(date, W / 2, 1250);
+    ctx.save(); ctx.translate(205, 650); ctx.rotate(-0.25); ctx.strokeStyle = '#EF4444'; ctx.fillStyle = '#EF4444'; ctx.lineWidth = 6;
+    rrect(ctx, -110, -42, 220, 84, 14); ctx.stroke(); ctx.font = '900 44px "Pretendard Variable", sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText('사건 종결', 0, 2); ctx.restore();
+    return c;
+  }
+
+  $('saveCard').addEventListener('click', async () => {
+    const btn = $('saveCard'); btn.disabled = true; btn.textContent = '만드는 중…';
+    try {
+      const canvas = await makeCard(); const url = canvas.toDataURL('image/png');
+      $('cardPreview').src = url; $('cardPreviewWrap').classList.remove('hidden');
+      const a = document.createElement('a'); a.href = url; a.download = '그래프착시판별소_탐정인증서.png'; document.body.appendChild(a); a.click(); a.remove();
+      toast('🖼 인증 카드를 저장했어요!');
+    } catch (e) {
+      console.error(e);
+      toast(location.protocol === 'file:' ? '파일로 직접 열면 저장이 안 돼요. 웹 주소로 열어 주세요.' : '카드 저장에 실패했어요. 다시 시도해 주세요.');
+    } finally { btn.disabled = false; btn.textContent = '카드 이미지 저장'; }
+  });
+
+  // =============== 진입/초기화 ===============
+  const ENTER = { case1: enterCase1, case2: enterCase2, case3: enterCase3, case4: enterCase4 };
+
+  function resetAll() {
+    c1Stop(); presetStop(); scoreStop();
+    Object.assign(state, { score: 0, solved: [], guess: null, c1Points: 0, missions: { m1: false, m2: false }, quizIdx: 0, quiz: [null, null, null], pts: {}, hints: {} });
+    closeConfirm(false); state.fromQR = false;
+    if (KIOSK) { bgmPause(); bgm.currentTime = 0; }
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    $('scoreVal').textContent = '0'; $('nameInput').value = '';
+    goScene('title', { intro: false });
+  }
+  $('restartBtn').addEventListener('click', resetAll);
+
+  renderMissions(); renderTrack();
+  selectTab('lunch', { silent: true });
+  if (reduceMotion) { $('heroVideo').removeAttribute('autoplay'); $('heroVideo').pause(); }
+
+  // 부스 QR로 열었을 때: 결과 화면으로 바로
+  const cardCode = new URLSearchParams(location.hash.slice(1)).get('card');
+  if (!KIOSK && cardCode && loadResultCode(cardCode)) {
+    goScene('case4', { intro: false });
+    setTimeout(() => toast('📱 부스에서 푼 결과를 불러왔어요!'), 600);
+  }
+
+  // ---------- 키오스크 모드 (?kiosk=1): 90초 무조작 시 처음으로 ----------
+  if (KIOSK) {
+    const IDLE_MS = 90000; let idleTimer, countTimer; const overlay = $('idleOverlay');
+    const arm = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (state.scene === 'title') { arm(); return; }
+        let n = 10; $('idleCount').textContent = n; overlay.classList.remove('hidden');
+        countTimer = setInterval(() => { n--; $('idleCount').textContent = n; if (n <= 0) { clearInterval(countTimer); overlay.classList.add('hidden'); resetAll(); arm(); } }, 1000);
+      }, IDLE_MS);
+    };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { if (overlay.classList.contains('hidden')) arm(); }, { passive: true }));
+    $('idleStay').addEventListener('click', () => { clearInterval(countTimer); overlay.classList.add('hidden'); arm(); });
+    arm();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 원본·작업 파일 (배포 불필요, 학교명이 들어간 이미지 포함)
+원본/
+.claude/
+웹앱_모션효과_프롬프트_20가지.html
+
+# 빌드 도구
+tailwind/node_modules/
+tailwind/package-lock.json
+
+# 기타
+.DS_Store
+Thumbs.db

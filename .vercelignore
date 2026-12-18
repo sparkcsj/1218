@@ -1,0 +1,6 @@
+# 배포에서 제외 (사이트에는 index.html, images/, audio/, vendor/만 올라감)
+원본/
+.claude/
+tailwind/
+*.md
+웹앱_모션효과_프롬프트_20가지.html
